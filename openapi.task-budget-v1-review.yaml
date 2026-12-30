@@ -1,0 +1,180 @@
+openapi: 3.1.0
+x-contract-status: FORMAL_DESIGN_BASELINE
+x-baseline-version: '1.0'
+x-baseline-date: '2026-12-26'
+x-activation-status: INTEGRATION_REQUIRED
+info:
+  title: 大树计量私有任务预算预检
+  version: 1.0.0
+  description: 只读账户与账本快照，不预占额度，不授予模型发送资格。计量自行核验归因和账户覆盖；预检不可当作正式准入。
+servers:
+  - url: /internal/v1
+paths:
+  /task-budget-checks:
+    post:
+      operationId: checkTaskBudget
+      security:
+        - taskPeer: []
+      parameters:
+        - {name: traceparent, in: header, required: false, schema: {type: string}}
+        - {name: tracestate, in: header, required: false, schema: {type: string}}
+        - {name: X-Request-ID, in: header, required: false, schema: {type: string, minLength: 1, maxLength: 128}}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/TaskBudgetQuery'}
+      responses:
+        '200':
+          description: 按当前账本计算的预检状态，不返回余额，禁止缓存。UNKNOWN 表示账户覆盖不足或账本不一致。
+          headers:
+            X-Request-ID: {$ref: '#/components/headers/RequestId'}
+            Cache-Control: {$ref: '#/components/headers/NoStore'}
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required: [code, message, data]
+                properties:
+                  code: {const: 0}
+                  message: {const: success}
+                  data:
+                    type: object
+                    additionalProperties: false
+                    required: [status]
+                    properties:
+                      status: {enum: [AVAILABLE, INSUFFICIENT, UNKNOWN]}
+        '400':
+          $ref: '#/components/responses/InvalidRequest'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '503':
+          $ref: '#/components/responses/Unavailable'
+components:
+  headers:
+    RequestId: {required: true, schema: {type: string, minLength: 1, maxLength: 128}}
+    NoStore: {required: true, schema: {const: no-store}}
+  responses:
+    InvalidRequest:
+      description: 无效输入，包括未知组成员、重复资源或超过 64 KiB 的正文。
+      headers:
+        X-Request-ID:
+          $ref: '#/components/headers/RequestId'
+        Cache-Control:
+          $ref: '#/components/headers/NoStore'
+      content:
+        application/json:
+          schema:
+            type: object
+            additionalProperties: false
+            required:
+            - code
+            - message
+            - data
+            properties:
+              code:
+                type: integer
+                enum:
+                - 400001
+                - 400002
+                - 400003
+              message:
+                type: string
+                minLength: 1
+              data:
+                type: 'null'
+    Forbidden:
+      description: 工作负载证书或部署范围不匹配；TLS 握手也可在 HTTP 之前拒绝。
+      headers:
+        X-Request-ID:
+          $ref: '#/components/headers/RequestId'
+        Cache-Control:
+          $ref: '#/components/headers/NoStore'
+      content:
+        application/json:
+          schema:
+            type: object
+            additionalProperties: false
+            required:
+            - code
+            - message
+            - data
+            properties:
+              code:
+                type: integer
+                enum:
+                - 403001
+              message:
+                type: string
+                minLength: 1
+              data:
+                type: 'null'
+    Unavailable:
+      description: 计量权威不可用，不等同于 UNKNOWN 或余额不足。
+      headers:
+        X-Request-ID:
+          $ref: '#/components/headers/RequestId'
+        Cache-Control:
+          $ref: '#/components/headers/NoStore'
+      content:
+        application/json:
+          schema:
+            type: object
+            additionalProperties: false
+            required:
+            - code
+            - message
+            - data
+            properties:
+              code:
+                type: integer
+                enum:
+                - 503001
+                - 503002
+                - 503003
+              message:
+                type: string
+                minLength: 1
+              data:
+                type: 'null'
+  securitySchemes:
+    taskPeer:
+      type: mutualTLS
+      description: 已通过双向 TLS 校验且与配置的任务中心证书匹配。
+  schemas:
+    Identifier: {type: string, pattern: '^[A-Za-z0-9_.:-]{1,128}$', not: {enum: ['.', '..']}}
+    TaskBudgetQuery:
+      type: object
+      additionalProperties: false
+      required: [tenant_id, environment_ref, employee_id, unit, groups, estimates]
+      properties:
+        tenant_id: {$ref: '#/components/schemas/Identifier'}
+        environment_ref: {$ref: '#/components/schemas/Identifier'}
+        employee_id: {$ref: '#/components/schemas/Identifier'}
+        project_id: {$ref: '#/components/schemas/Identifier'}
+        unit: {type: string, pattern: '^[A-Za-z0-9_.:-]{1,32}$'}
+        groups:
+          description: 由任务中心读取的当前组成员；空数组表示确认没有组。
+          type: array
+          maxItems: 100
+          uniqueItems: true
+          items: {$ref: '#/components/schemas/Identifier'}
+        estimates:
+          description: 任务预检计算出的正数估算，同一 resource 只出现一次。
+          uniqueItems: true
+          x-business-invariants:
+          - 按 resource 唯一，单位数不同也不得重复；不得静默覆盖或合并。
+          type: array
+          minItems: 1
+          maxItems: 201
+          items:
+            type: object
+            additionalProperties: false
+            required: [resource, units]
+            properties:
+              resource: {$ref: '#/components/schemas/Identifier'}
+              units:
+                type: string
+                pattern: '^(0|[1-9][0-9]{0,15})(\.[0-9]{1,8})?$'
+                not: {pattern: '^0(\.0+)?$'}

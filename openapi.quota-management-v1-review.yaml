@@ -1,0 +1,2629 @@
+openapi: 3.1.0
+x-contract-status: FORMAL_DESIGN_BASELINE
+x-baseline-version: '1.0'
+x-baseline-date: '2026-12-26'
+x-activation-status: CONDITIONAL_INTEGRATION_REQUIRED
+x-deferred-scope: 审批消费路径、恢复授权及错误映射增量须独立冻结；首期依赖未证实。
+info:
+  title: 大树计量 API / 额度账户与调额
+  version: 1.0.0
+  description: 目标设计；不表示服务已实现、源适配已确认或允许联调。
+servers:
+- url: /internal/v1
+paths:
+  /quota-accounts:
+    get:
+      operationId: listQuotaAccounts
+      tags:
+      - 额度用量与审计
+      summary: listQuotaAccounts
+      description: 按当前授权后分页：稳定排序、游标绑定租户、员工、环境、筛选与水位；每页重验权，失效或不匹配拒绝；末页 next_cursor=null。 省略过滤条件也不能扩大委托范围；仅展示已存在且可见账户的配置，不表示余额；用余额接口取config_revision。
+      parameters:
+      - name: traceparent
+        in: header
+        required: false
+        schema:
+          type: string
+        description: 可信上游合法上下文可接续；桌面、自报或无效上下文不作父链，由可信入口重建；不是权限或幂等依据
+      - name: project_ref
+        in: query
+        required: false
+        schema:
+          type: string
+          minLength: 1
+          maxLength: 128
+          pattern: ^[A-Za-z0-9_.:-]+$
+          example: ref_001
+      - name: subject_ref
+        in: query
+        required: false
+        schema:
+          type: string
+          minLength: 1
+          maxLength: 128
+          pattern: ^[A-Za-z0-9_.:-]+$
+          example: ref_001
+      - name: cursor
+        in: query
+        required: false
+        schema:
+          type: string
+          minLength: 1
+          maxLength: 2048
+          example: opaque_cursor
+      - name: limit
+        in: query
+        required: false
+        schema:
+          type: integer
+          minimum: 1
+          maximum: 100
+          default: 50
+          example: 50
+      - name: X-Request-ID
+        in: header
+        schema: &id001
+          type: string
+          minLength: 1
+          maxLength: 128
+          pattern: ^[A-Za-z0-9_.:-]+$
+          example: ref_001
+        required: false
+        description: 可信同步链透传；异步另起请求。
+      - name: tracestate
+        in: header
+        schema:
+          type: string
+        required: false
+        description: 仅随可信traceparent使用。
+      - name: X-Governance-Delegation
+        in: header
+        schema:
+          type: string
+          minLength: 1
+        required: true
+        description: 代理人必须提交可核验具名员工委托；不能用请求体声明身份。
+      responses:
+        '200':
+          description: 当前业务事实
+          headers:
+            X-Request-ID:
+              schema:
+                type: string
+                minLength: 1
+                maxLength: 128
+                pattern: ^[A-Za-z0-9_.:-]+$
+                example: ref_001
+              required: true
+              description: 响应请求追踪号
+            Cache-Control:
+              schema:
+                const: no-store
+              required: true
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - code
+                - message
+                - data
+                additionalProperties: false
+                properties:
+                  code:
+                    type: integer
+                    const: 0
+                  message:
+                    type: string
+                    const: success
+                  data:
+                    $ref: '#/components/schemas/QuotaList'
+              example:
+                code: 0
+                message: success
+                data:
+                  items:
+                  - id: account_id_001
+                    scope:
+                      project_ref: project_001
+                      environment_ref: test
+                    subject_ref: employee_001
+                    unit: TOKEN
+                    period_start: '2026-12-20T00:00:00Z'
+                    period_end: '2026-12-21T00:00:00Z'
+                    limit: '1000'
+                  next_cursor: null
+        '400':
+          description: '400001: 请求结构不合法；400002: 缺必填参数或请求头；400003: 参数值不合法'
+          headers:
+            X-Request-ID:
+              schema:
+                type: string
+                minLength: 1
+                maxLength: 128
+                pattern: ^[A-Za-z0-9_.:-]+$
+                example: ref_001
+              required: true
+              description: 响应请求追踪号
+            Cache-Control:
+              schema:
+                const: no-store
+              required: true
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - code
+                - message
+                - data
+                additionalProperties: false
+                properties:
+                  code:
+                    type: integer
+                    enum:
+                    - 400001
+                    - 400002
+                    - 400003
+                  message:
+                    type: string
+                    minLength: 1
+                  data:
+                    type: 'null'
+              examples:
+                '400001':
+                  value:
+                    code: 400001
+                    message: 请求结构不合法
+                    data: null
+                '400002':
+                  value:
+                    code: 400002
+                    message: 缺必填参数或请求头
+                    data: null
+                '400003':
+                  value:
+                    code: 400003
+                    message: 参数值不合法
+                    data: null
+        '401':
+          description: '401001: 凭据缺失或无效；401002: 凭据已确认过期'
+          headers:
+            X-Request-ID:
+              schema:
+                type: string
+                minLength: 1
+                maxLength: 128
+                pattern: ^[A-Za-z0-9_.:-]+$
+                example: ref_001
+              required: true
+              description: 响应请求追踪号
+            Cache-Control:
+              schema:
+                const: no-store
+              required: true
+            WWW-Authenticate:
+              required: true
+              schema:
+                type: string
+                pattern: ^Bearer(?:[ \t]+[^\r\n]+)?$
+              example: Bearer
+              description: Bearer challenge; omit error when credentials are absent; invalid_token may be included when the token is confirmed invalid
+                or expired.
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - code
+                - message
+                - data
+                additionalProperties: false
+                properties:
+                  code:
+                    type: integer
+                    enum:
+                    - 401001
+                    - 401002
+                  message:
+                    type: string
+                    minLength: 1
+                  data:
+                    type: 'null'
+              examples:
+                '401001':
+                  value:
+                    code: 401001
+                    message: 凭据缺失或无效
+                    data: null
+                '401002':
+                  value:
+                    code: 401002
+                    message: 凭据已确认过期
+                    data: null
+        '403':
+          description: '403001: 对象或动作权限不足'
+          headers:
+            X-Request-ID:
+              schema:
+                type: string
+                minLength: 1
+                maxLength: 128
+                pattern: ^[A-Za-z0-9_.:-]+$
+                example: ref_001
+              required: true
+              description: 响应请求追踪号
+            Cache-Control:
+              schema:
+                const: no-store
+              required: true
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - code
+                - message
+                - data
+                additionalProperties: false
+                properties:
+                  code:
+                    type: integer
+                    enum:
+                    - 403001
+                  message:
+                    type: string
+                    minLength: 1
+                  data:
+                    type: 'null'
+              examples:
+                '403001':
+                  value:
+                    code: 403001
+                    message: 对象或动作权限不足
+                    data: null
+        '404':
+          description: '404001: 对象不存在或不可见'
+          headers:
+            X-Request-ID:
+              schema:
+                type: string
+                minLength: 1
+                maxLength: 128
+                pattern: ^[A-Za-z0-9_.:-]+$
+                example: ref_001
+              required: true
+              description: 响应请求追踪号
+            Cache-Control:
+              schema:
+                const: no-store
+              required: true
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - code
+                - message
+                - data
+                additionalProperties: false
+                properties:
+                  code:
+                    type: integer
+                    enum:
+                    - 404001
+                  message:
+                    type: string
+                    minLength: 1
+                  data:
+                    type: 'null'
+              examples:
+                '404001':
+                  value:
+                    code: 404001
+                    message: 对象不存在或不可见
+                    data: null
+        '429':
+          description: '429002: 请求频率超限'
+          headers:
+            X-Request-ID:
+              schema:
+                type: string
+                minLength: 1
+                maxLength: 128
+                pattern: ^[A-Za-z0-9_.:-]+$
+                example: ref_001
+              required: true
+              description: 响应请求追踪号
+            Cache-Control:
+              schema:
+                const: no-store
+              required: true
+            Retry-After:
+              required: false
+              schema:
+                type: integer
+                minimum: 0
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - code
+                - message
+                - data
+                additionalProperties: false
+                properties:
+                  code:
+                    type: integer
+                    enum:
+                    - 429002
+                  message:
+                    type: string
+                    minLength: 1
+                  data:
+                    type: 'null'
+              examples:
+                '429002':
+                  value:
+                    code: 429002
+                    message: 请求频率超限
+                    data: null
+        '500':
+          description: '500001: 服务内部异常'
+          headers:
+            X-Request-ID:
+              schema:
+                type: string
+                minLength: 1
+                maxLength: 128
+                pattern: ^[A-Za-z0-9_.:-]+$
+                example: ref_001
+              required: true
+              description: 响应请求追踪号
+            Cache-Control:
+              schema:
+                const: no-store
+              required: true
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - code
+                - message
+                - data
+                additionalProperties: false
+                properties:
+                  code:
+                    type: integer
+                    enum:
+                    - 500001
+                  message:
+                    type: string
+                    minLength: 1
+                  data:
+                    type: 'null'
+              examples:
+                '500001':
+                  value:
+                    code: 500001
+                    message: 服务内部异常
+                    data: null
+        '502':
+          description: '502001: 上游响应不符合契约'
+          headers:
+            X-Request-ID:
+              schema:
+                type: string
+                minLength: 1
+                maxLength: 128
+                pattern: ^[A-Za-z0-9_.:-]+$
+                example: ref_001
+              required: true
+              description: 响应请求追踪号
+            Cache-Control:
+              schema:
+                const: no-store
+              required: true
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - code
+                - message
+                - data
+                additionalProperties: false
+                properties:
+                  code:
+                    type: integer
+                    enum:
+                    - 502001
+                  message:
+                    type: string
+                    minLength: 1
+                  data:
+                    type: 'null'
+              examples:
+                '502001':
+                  value:
+                    code: 502001
+                    message: 上游响应不符合契约
+                    data: null
+        '503':
+          description: '503002: 身份或权限依赖不可用；503003: 必需依赖不可用；503004: 服务容量耗尽'
+          headers:
+            X-Request-ID:
+              schema:
+                type: string
+                minLength: 1
+                maxLength: 128
+                pattern: ^[A-Za-z0-9_.:-]+$
+                example: ref_001
+              required: true
+              description: 响应请求追踪号
+            Cache-Control:
+              schema:
+                const: no-store
+              required: true
+            Retry-After:
+              required: false
+              schema:
+                type: integer
+                minimum: 0
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - code
+                - message
+                - data
+                additionalProperties: false
+                properties:
+                  code:
+                    type: integer
+                    enum:
+                    - 503002
+                    - 503003
+                    - 503004
+                  message:
+                    type: string
+                    minLength: 1
+                  data:
+                    type: 'null'
+              examples:
+                '503002':
+                  value:
+                    code: 503002
+                    message: 身份或权限依赖不可用
+                    data: null
+                '503003':
+                  value:
+                    code: 503003
+                    message: 必需依赖不可用
+                    data: null
+                '503004':
+                  value:
+                    code: 503004
+                    message: 服务容量耗尽
+                    data: null
+        '504':
+          description: '504001: 等待上游超时'
+          headers:
+            X-Request-ID:
+              schema:
+                type: string
+                minLength: 1
+                maxLength: 128
+                pattern: ^[A-Za-z0-9_.:-]+$
+                example: ref_001
+              required: true
+              description: 响应请求追踪号
+            Cache-Control:
+              schema:
+                const: no-store
+              required: true
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - code
+                - message
+                - data
+                additionalProperties: false
+                properties:
+                  code:
+                    type: integer
+                    enum:
+                    - 504001
+                  message:
+                    type: string
+                    minLength: 1
+                  data:
+                    type: 'null'
+              examples:
+                '504001':
+                  value:
+                    code: 504001
+                    message: 等待上游超时
+                    data: null
+      x-authority: 计量域
+      x-permission-action: quota.list
+      x-ui-pages:
+      - '23'
+      x-sequences:
+      - '06'
+      x-implementation-status: TARGET_DOWNSTREAM_GAP
+      x-deadline-ms-proposed: 10000
+      x-body-max-bytes-proposed: 65536
+      security:
+      - quotaBff: []
+      x-control-plane-operation-id: listQuotaAccounts
+  /quota-change-requests:
+    post:
+      operationId: requestQuotaChange
+      tags:
+      - 额度用量与审计
+      summary: requestQuotaChange
+      description: 已有账户必须同时带account_id及baseline_config_revision；新账户两者均省略。核对单位及精确作用域、主体、周期；区间为UTC左闭右开且起点早于终点。锁定绝对额度及新建唯一键或旧配置基线；审批权威确认已持久创建且可读才201。基线已变409001；余额、预占、结算变化不改变基线。
+        写入先验当前委托、动作及对象范围；幂等绑定租户、环境、主体、动作和规范报文（含前置条件）。同键同参回原已持久回执（先于首次的时效/CAS 检查），异参409002。未知不得换键；有获准可见的原操作号则查原操作，否则仅在原键有效期内原报文恢复；未决回执不得清除。
+      parameters:
+      - name: traceparent
+        in: header
+        required: false
+        schema:
+          type: string
+        description: 可信上游合法上下文可接续；桌面、自报或无效上下文不作父链，由可信入口重建；不是权限或幂等依据
+      - name: Idempotency-Key
+        in: header
+        required: true
+        schema:
+          type: string
+          minLength: 16
+          maxLength: 128
+          pattern: ^[A-Za-z0-9_-]+$
+          example: demo-command-000001
+      - name: X-Request-ID
+        in: header
+        schema: *id001
+        required: false
+        description: 可信同步链透传；异步另起请求。
+      - name: tracestate
+        in: header
+        schema:
+          type: string
+        required: false
+        description: 仅随可信traceparent使用。
+      - name: X-Governance-Delegation
+        in: header
+        schema:
+          type: string
+          minLength: 1
+        required: true
+        description: 代理人必须提交可核验具名员工委托；不能用请求体声明身份。
+      responses:
+        '201':
+          description: 已创建权威对象
+          headers:
+            X-Request-ID:
+              schema:
+                type: string
+                minLength: 1
+                maxLength: 128
+                pattern: ^[A-Za-z0-9_.:-]+$
+                example: ref_001
+              required: true
+              description: 响应请求追踪号
+            Cache-Control:
+              schema:
+                const: no-store
+              required: true
+            Location:
+              required: true
+              schema:
+                type: string
+                pattern: ^/internal/v1/
+              example: /internal/v1/quota-change-requests/approval_quota_001
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - code
+                - message
+                - data
+                additionalProperties: false
+                properties:
+                  code:
+                    type: integer
+                    const: 0
+                  message:
+                    type: string
+                    const: success
+                  data:
+                    $ref: '#/components/schemas/Approval'
+              example:
+                code: 0
+                message: success
+                data:
+                  id: approval_quota_001
+                  object_id: account_id_001
+                  object_version: quota_config_001
+                  input_digest: sha256:9999999999999999999999999999999999999999999999999999999999999999
+                  action: quota.change
+                  status: PENDING
+                  expires_at: '2026-12-21T00:00:00Z'
+                  allowed_actions:
+                  - approval.read
+        '400':
+          description: '400001: 请求结构不合法；400002: 缺必填参数或请求头；400003: 参数值不合法'
+          headers:
+            X-Request-ID:
+              schema:
+                type: string
+                minLength: 1
+                maxLength: 128
+                pattern: ^[A-Za-z0-9_.:-]+$
+                example: ref_001
+              required: true
+              description: 响应请求追踪号
+            Cache-Control:
+              schema:
+                const: no-store
+              required: true
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - code
+                - message
+                - data
+                additionalProperties: false
+                properties:
+                  code:
+                    type: integer
+                    enum:
+                    - 400001
+                    - 400002
+                    - 400003
+                  message:
+                    type: string
+                    minLength: 1
+                  data:
+                    type: 'null'
+              examples:
+                '400001':
+                  value:
+                    code: 400001
+                    message: 请求结构不合法
+                    data: null
+                '400002':
+                  value:
+                    code: 400002
+                    message: 缺必填参数或请求头
+                    data: null
+                '400003':
+                  value:
+                    code: 400003
+                    message: 参数值不合法
+                    data: null
+        '401':
+          description: '401001: 凭据缺失或无效；401002: 凭据已确认过期'
+          headers:
+            X-Request-ID:
+              schema:
+                type: string
+                minLength: 1
+                maxLength: 128
+                pattern: ^[A-Za-z0-9_.:-]+$
+                example: ref_001
+              required: true
+              description: 响应请求追踪号
+            Cache-Control:
+              schema:
+                const: no-store
+              required: true
+            WWW-Authenticate:
+              required: true
+              schema:
+                type: string
+                pattern: ^Bearer(?:[ \t]+[^\r\n]+)?$
+              example: Bearer
+              description: Bearer challenge; omit error when credentials are absent; invalid_token may be included when the token is confirmed invalid
+                or expired.
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - code
+                - message
+                - data
+                additionalProperties: false
+                properties:
+                  code:
+                    type: integer
+                    enum:
+                    - 401001
+                    - 401002
+                  message:
+                    type: string
+                    minLength: 1
+                  data:
+                    type: 'null'
+              examples:
+                '401001':
+                  value:
+                    code: 401001
+                    message: 凭据缺失或无效
+                    data: null
+                '401002':
+                  value:
+                    code: 401002
+                    message: 凭据已确认过期
+                    data: null
+        '403':
+          description: '403001: 对象或动作权限不足'
+          headers:
+            X-Request-ID:
+              schema:
+                type: string
+                minLength: 1
+                maxLength: 128
+                pattern: ^[A-Za-z0-9_.:-]+$
+                example: ref_001
+              required: true
+              description: 响应请求追踪号
+            Cache-Control:
+              schema:
+                const: no-store
+              required: true
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - code
+                - message
+                - data
+                additionalProperties: false
+                properties:
+                  code:
+                    type: integer
+                    enum:
+                    - 403001
+                  message:
+                    type: string
+                    minLength: 1
+                  data:
+                    type: 'null'
+              examples:
+                '403001':
+                  value:
+                    code: 403001
+                    message: 对象或动作权限不足
+                    data: null
+        '404':
+          description: '404001: 对象不存在或不可见'
+          headers:
+            X-Request-ID:
+              schema:
+                type: string
+                minLength: 1
+                maxLength: 128
+                pattern: ^[A-Za-z0-9_.:-]+$
+                example: ref_001
+              required: true
+              description: 响应请求追踪号
+            Cache-Control:
+              schema:
+                const: no-store
+              required: true
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - code
+                - message
+                - data
+                additionalProperties: false
+                properties:
+                  code:
+                    type: integer
+                    enum:
+                    - 404001
+                  message:
+                    type: string
+                    minLength: 1
+                  data:
+                    type: 'null'
+              examples:
+                '404001':
+                  value:
+                    code: 404001
+                    message: 对象不存在或不可见
+                    data: null
+        '409':
+          description: '409001: 当前业务状态或确认输入不允许操作；409002: 同一幂等键对应的请求内容不一致'
+          headers:
+            X-Request-ID:
+              schema:
+                type: string
+                minLength: 1
+                maxLength: 128
+                pattern: ^[A-Za-z0-9_.:-]+$
+                example: ref_001
+              required: true
+              description: 响应请求追踪号
+            Cache-Control:
+              schema:
+                const: no-store
+              required: true
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - code
+                - message
+                - data
+                additionalProperties: false
+                properties:
+                  code:
+                    type: integer
+                    enum:
+                    - 409001
+                    - 409002
+                  message:
+                    type: string
+                    minLength: 1
+                  data:
+                    type: 'null'
+              examples:
+                '409001':
+                  value:
+                    code: 409001
+                    message: 当前业务状态或确认输入不允许操作
+                    data: null
+                '409002':
+                  value:
+                    code: 409002
+                    message: 同一幂等键对应的请求内容不一致
+                    data: null
+        '429':
+          description: '429002: 请求频率超限'
+          headers:
+            X-Request-ID:
+              schema:
+                type: string
+                minLength: 1
+                maxLength: 128
+                pattern: ^[A-Za-z0-9_.:-]+$
+                example: ref_001
+              required: true
+              description: 响应请求追踪号
+            Cache-Control:
+              schema:
+                const: no-store
+              required: true
+            Retry-After:
+              required: false
+              schema:
+                type: integer
+                minimum: 0
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - code
+                - message
+                - data
+                additionalProperties: false
+                properties:
+                  code:
+                    type: integer
+                    enum:
+                    - 429002
+                  message:
+                    type: string
+                    minLength: 1
+                  data:
+                    type: 'null'
+              examples:
+                '429002':
+                  value:
+                    code: 429002
+                    message: 请求频率超限
+                    data: null
+        '500':
+          description: '500001: 服务内部异常'
+          headers:
+            X-Request-ID:
+              schema:
+                type: string
+                minLength: 1
+                maxLength: 128
+                pattern: ^[A-Za-z0-9_.:-]+$
+                example: ref_001
+              required: true
+              description: 响应请求追踪号
+            Cache-Control:
+              schema:
+                const: no-store
+              required: true
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - code
+                - message
+                - data
+                additionalProperties: false
+                properties:
+                  code:
+                    type: integer
+                    enum:
+                    - 500001
+                  message:
+                    type: string
+                    minLength: 1
+                  data:
+                    type: 'null'
+              examples:
+                '500001':
+                  value:
+                    code: 500001
+                    message: 服务内部异常
+                    data: null
+        '502':
+          description: '502001: 上游响应不符合契约'
+          headers:
+            X-Request-ID:
+              schema:
+                type: string
+                minLength: 1
+                maxLength: 128
+                pattern: ^[A-Za-z0-9_.:-]+$
+                example: ref_001
+              required: true
+              description: 响应请求追踪号
+            Cache-Control:
+              schema:
+                const: no-store
+              required: true
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - code
+                - message
+                - data
+                additionalProperties: false
+                properties:
+                  code:
+                    type: integer
+                    enum:
+                    - 502001
+                  message:
+                    type: string
+                    minLength: 1
+                  data:
+                    type: 'null'
+              examples:
+                '502001':
+                  value:
+                    code: 502001
+                    message: 上游响应不符合契约
+                    data: null
+        '503':
+          description: '503001: 所需数据库确认不可用；503002: 身份或权限依赖不可用；503003: 必需依赖不可用；503004: 服务容量耗尽'
+          headers:
+            X-Request-ID:
+              schema:
+                type: string
+                minLength: 1
+                maxLength: 128
+                pattern: ^[A-Za-z0-9_.:-]+$
+                example: ref_001
+              required: true
+              description: 响应请求追踪号
+            Cache-Control:
+              schema:
+                const: no-store
+              required: true
+            Retry-After:
+              required: false
+              schema:
+                type: integer
+                minimum: 0
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - code
+                - message
+                - data
+                additionalProperties: false
+                properties:
+                  code:
+                    type: integer
+                    enum:
+                    - 503001
+                    - 503002
+                    - 503003
+                    - 503004
+                  message:
+                    type: string
+                    minLength: 1
+                  data:
+                    type: 'null'
+              examples:
+                '503001':
+                  value:
+                    code: 503001
+                    message: 所需数据库确认不可用
+                    data: null
+                '503002':
+                  value:
+                    code: 503002
+                    message: 身份或权限依赖不可用
+                    data: null
+                '503003':
+                  value:
+                    code: 503003
+                    message: 必需依赖不可用
+                    data: null
+                '503004':
+                  value:
+                    code: 503004
+                    message: 服务容量耗尽
+                    data: null
+        '504':
+          description: '504001: 等待上游超时'
+          headers:
+            X-Request-ID:
+              schema:
+                type: string
+                minLength: 1
+                maxLength: 128
+                pattern: ^[A-Za-z0-9_.:-]+$
+                example: ref_001
+              required: true
+              description: 响应请求追踪号
+            Cache-Control:
+              schema:
+                const: no-store
+              required: true
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - code
+                - message
+                - data
+                additionalProperties: false
+                properties:
+                  code:
+                    type: integer
+                    enum:
+                    - 504001
+                  message:
+                    type: string
+                    minLength: 1
+                  data:
+                    type: 'null'
+              examples:
+                '504001':
+                  value:
+                    code: 504001
+                    message: 等待上游超时
+                    data: null
+      x-authority: 计量/审批域
+      x-permission-action: quota.request
+      x-ui-pages:
+      - '23'
+      x-sequences:
+      - '06'
+      x-implementation-status: TARGET_DOWNSTREAM_GAP
+      x-deadline-ms-proposed: 10000
+      x-body-max-bytes-proposed: 65536
+      x-idempotency-retention-proposed:
+        minimum-seconds: 604800
+        starts-at: first durable acceptance
+        cover-maximum-retry-window: true
+        retain-unresolved: true
+        owner-confirmation-required: true
+        unknown-or-expired-client-window: query original operation or manual reconciliation; no automatic replay or new key
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                account_id:
+                  type: string
+                  minLength: 1
+                  maxLength: 128
+                  pattern: ^[A-Za-z0-9_.:-]+$
+                  example: ref_001
+                scope:
+                  $ref: '#/components/schemas/Scope'
+                subject_ref:
+                  type: string
+                  minLength: 1
+                  maxLength: 128
+                  pattern: ^[A-Za-z0-9_.:-]+$
+                  example: ref_001
+                unit:
+                  type: string
+                  minLength: 1
+                  maxLength: 256
+                  example: 示例名称
+                period_start:
+                  type: string
+                  format: date-time
+                  example: '2026-12-19T12:00:00Z'
+                period_end:
+                  type: string
+                  format: date-time
+                  example: '2026-12-20T12:00:00Z'
+                absolute_limit:
+                  type: string
+                  pattern: ^(0|[1-9][0-9]*)(\.[0-9]+)?$
+                  example: '10.00'
+                baseline_config_revision:
+                  type: string
+                  minLength: 1
+                  maxLength: 128
+                  pattern: ^[A-Za-z0-9_.:-]+$
+                  example: ref_001
+                reason:
+                  type: string
+                  minLength: 1
+                  maxLength: 4096
+                  example: 示例说明
+              required:
+              - scope
+              - subject_ref
+              - unit
+              - period_start
+              - period_end
+              - absolute_limit
+              - reason
+              additionalProperties: false
+              x-business-invariants:
+              - 按 UTC 实际时点比较，period_start 必须早于 period_end；相等及倒序均拒绝。
+              allOf:
+              - if:
+                  required:
+                  - account_id
+                then:
+                  required:
+                  - baseline_config_revision
+              - if:
+                  required:
+                  - baseline_config_revision
+                then:
+                  required:
+                  - account_id
+            examples:
+              update:
+                value:
+                  scope:
+                    project_ref: project_001
+                    environment_ref: test
+                  subject_ref: employee_001
+                  unit: TOKEN
+                  period_start: '2026-12-20T00:00:00Z'
+                  period_end: '2026-12-21T00:00:00Z'
+                  account_id: account_id_001
+                  baseline_config_revision: quota_config_001
+                  absolute_limit: '1200'
+                  reason: 核准新的绝对额度
+              create:
+                value:
+                  scope:
+                    project_ref: project_001
+                    environment_ref: test
+                  subject_ref: employee_001
+                  unit: TOKEN
+                  period_start: '2026-12-20T00:00:00Z'
+                  period_end: '2026-12-21T00:00:00Z'
+                  absolute_limit: '1200'
+                  reason: 核准新的绝对额度
+      security:
+      - quotaBff: []
+      x-control-plane-operation-id: requestQuotaChange
+  /quota-change-requests/{approval_id}/fulfillments:
+    post:
+      operationId: fulfillQuotaChange
+      tags:
+      - 额度用量与审计
+      summary: fulfillQuotaChange
+      description: 按原审批及摘要读回精确申请，持久化原命令、使用稳定消费标识，核验一次性消费。未知不改配置、不重新消费。应用前同计量事务重验配置修订或新建唯一键；变化409001，须重新申请。锁住与预占相同的硬额度账户后写绝对上限和新修订，保留未决预占及已结算事实。本评审稿约定办理时拒绝低于已结算加持有额的上限（409001），超额历史不冲销；成功回原办理时余额快照，实时余额另读。个人总账户跨渠道和项目共享，不按执行器拆份。审批消费已确认但本域提交未知时只查原办理；明确未应用须持久记录原因。
+        写入先验当前委托、动作及对象范围；幂等绑定租户、环境、主体、动作和规范报文（含前置条件）。同键同参回原已持久回执（先于首次的时效/CAS 检查），异参409002。未知不得换键；有获准可见的原操作号则查原操作，否则仅在原键有效期内原报文恢复；未决回执不得清除。
+      parameters:
+      - name: approval_id
+        in: path
+        required: true
+        schema:
+          type: string
+          minLength: 1
+          maxLength: 128
+          pattern: ^[A-Za-z0-9_.:-]+$
+          example: ref_001
+      - name: traceparent
+        in: header
+        required: false
+        schema:
+          type: string
+        description: 可信上游合法上下文可接续；桌面、自报或无效上下文不作父链，由可信入口重建；不是权限或幂等依据
+      - name: Idempotency-Key
+        in: header
+        required: true
+        schema:
+          type: string
+          minLength: 16
+          maxLength: 128
+          pattern: ^[A-Za-z0-9_-]+$
+          example: demo-command-000001
+      - name: X-Request-ID
+        in: header
+        schema: *id001
+        required: false
+        description: 可信同步链透传；异步另起请求。
+      - name: tracestate
+        in: header
+        schema:
+          type: string
+        required: false
+        description: 仅随可信traceparent使用。
+      - name: X-Governance-Delegation
+        in: header
+        schema:
+          type: string
+          minLength: 1
+        required: true
+        description: 代理人必须提交可核验具名员工委托；不能用请求体声明身份。
+      responses:
+        '200':
+          description: 当前业务事实
+          headers:
+            X-Request-ID:
+              schema:
+                type: string
+                minLength: 1
+                maxLength: 128
+                pattern: ^[A-Za-z0-9_.:-]+$
+                example: ref_001
+              required: true
+              description: 响应请求追踪号
+            Cache-Control:
+              schema:
+                const: no-store
+              required: true
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - code
+                - message
+                - data
+                additionalProperties: false
+                properties:
+                  code:
+                    type: integer
+                    const: 0
+                  message:
+                    type: string
+                    const: success
+                  data:
+                    $ref: '#/components/schemas/Balance'
+              example:
+                code: 0
+                message: success
+                data:
+                  account_id: account_id_001
+                  unit: TOKEN
+                  limit: '1200'
+                  settled: '30'
+                  reserved: '100'
+                  remaining: '1070'
+                  as_of: '2026-12-20T04:02:00Z'
+                  config_revision: quota_config_002
+        '400':
+          description: '400001: 请求结构不合法；400002: 缺必填参数或请求头；400003: 参数值不合法'
+          headers:
+            X-Request-ID:
+              schema:
+                type: string
+                minLength: 1
+                maxLength: 128
+                pattern: ^[A-Za-z0-9_.:-]+$
+                example: ref_001
+              required: true
+              description: 响应请求追踪号
+            Cache-Control:
+              schema:
+                const: no-store
+              required: true
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - code
+                - message
+                - data
+                additionalProperties: false
+                properties:
+                  code:
+                    type: integer
+                    enum:
+                    - 400001
+                    - 400002
+                    - 400003
+                  message:
+                    type: string
+                    minLength: 1
+                  data:
+                    type: 'null'
+              examples:
+                '400001':
+                  value:
+                    code: 400001
+                    message: 请求结构不合法
+                    data: null
+                '400002':
+                  value:
+                    code: 400002
+                    message: 缺必填参数或请求头
+                    data: null
+                '400003':
+                  value:
+                    code: 400003
+                    message: 参数值不合法
+                    data: null
+        '401':
+          description: '401001: 凭据缺失或无效；401002: 凭据已确认过期'
+          headers:
+            X-Request-ID:
+              schema:
+                type: string
+                minLength: 1
+                maxLength: 128
+                pattern: ^[A-Za-z0-9_.:-]+$
+                example: ref_001
+              required: true
+              description: 响应请求追踪号
+            Cache-Control:
+              schema:
+                const: no-store
+              required: true
+            WWW-Authenticate:
+              required: true
+              schema:
+                type: string
+                pattern: ^Bearer(?:[ \t]+[^\r\n]+)?$
+              example: Bearer
+              description: Bearer challenge; omit error when credentials are absent; invalid_token may be included when the token is confirmed invalid
+                or expired.
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - code
+                - message
+                - data
+                additionalProperties: false
+                properties:
+                  code:
+                    type: integer
+                    enum:
+                    - 401001
+                    - 401002
+                  message:
+                    type: string
+                    minLength: 1
+                  data:
+                    type: 'null'
+              examples:
+                '401001':
+                  value:
+                    code: 401001
+                    message: 凭据缺失或无效
+                    data: null
+                '401002':
+                  value:
+                    code: 401002
+                    message: 凭据已确认过期
+                    data: null
+        '403':
+          description: '403001: 对象或动作权限不足'
+          headers:
+            X-Request-ID:
+              schema:
+                type: string
+                minLength: 1
+                maxLength: 128
+                pattern: ^[A-Za-z0-9_.:-]+$
+                example: ref_001
+              required: true
+              description: 响应请求追踪号
+            Cache-Control:
+              schema:
+                const: no-store
+              required: true
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - code
+                - message
+                - data
+                additionalProperties: false
+                properties:
+                  code:
+                    type: integer
+                    enum:
+                    - 403001
+                  message:
+                    type: string
+                    minLength: 1
+                  data:
+                    type: 'null'
+              examples:
+                '403001':
+                  value:
+                    code: 403001
+                    message: 对象或动作权限不足
+                    data: null
+        '404':
+          description: '404001: 对象不存在或不可见'
+          headers:
+            X-Request-ID:
+              schema:
+                type: string
+                minLength: 1
+                maxLength: 128
+                pattern: ^[A-Za-z0-9_.:-]+$
+                example: ref_001
+              required: true
+              description: 响应请求追踪号
+            Cache-Control:
+              schema:
+                const: no-store
+              required: true
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - code
+                - message
+                - data
+                additionalProperties: false
+                properties:
+                  code:
+                    type: integer
+                    enum:
+                    - 404001
+                  message:
+                    type: string
+                    minLength: 1
+                  data:
+                    type: 'null'
+              examples:
+                '404001':
+                  value:
+                    code: 404001
+                    message: 对象不存在或不可见
+                    data: null
+        '409':
+          description: '409001: 当前业务状态或确认输入不允许操作；409002: 同一幂等键对应的请求内容不一致'
+          headers:
+            X-Request-ID:
+              schema:
+                type: string
+                minLength: 1
+                maxLength: 128
+                pattern: ^[A-Za-z0-9_.:-]+$
+                example: ref_001
+              required: true
+              description: 响应请求追踪号
+            Cache-Control:
+              schema:
+                const: no-store
+              required: true
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - code
+                - message
+                - data
+                additionalProperties: false
+                properties:
+                  code:
+                    type: integer
+                    enum:
+                    - 409001
+                    - 409002
+                  message:
+                    type: string
+                    minLength: 1
+                  data:
+                    type: 'null'
+              examples:
+                '409001':
+                  value:
+                    code: 409001
+                    message: 当前业务状态或确认输入不允许操作
+                    data: null
+                '409002':
+                  value:
+                    code: 409002
+                    message: 同一幂等键对应的请求内容不一致
+                    data: null
+        '429':
+          description: '429002: 请求频率超限'
+          headers:
+            X-Request-ID:
+              schema:
+                type: string
+                minLength: 1
+                maxLength: 128
+                pattern: ^[A-Za-z0-9_.:-]+$
+                example: ref_001
+              required: true
+              description: 响应请求追踪号
+            Cache-Control:
+              schema:
+                const: no-store
+              required: true
+            Retry-After:
+              required: false
+              schema:
+                type: integer
+                minimum: 0
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - code
+                - message
+                - data
+                additionalProperties: false
+                properties:
+                  code:
+                    type: integer
+                    enum:
+                    - 429002
+                  message:
+                    type: string
+                    minLength: 1
+                  data:
+                    type: 'null'
+              examples:
+                '429002':
+                  value:
+                    code: 429002
+                    message: 请求频率超限
+                    data: null
+        '500':
+          description: '500001: 服务内部异常'
+          headers:
+            X-Request-ID:
+              schema:
+                type: string
+                minLength: 1
+                maxLength: 128
+                pattern: ^[A-Za-z0-9_.:-]+$
+                example: ref_001
+              required: true
+              description: 响应请求追踪号
+            Cache-Control:
+              schema:
+                const: no-store
+              required: true
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - code
+                - message
+                - data
+                additionalProperties: false
+                properties:
+                  code:
+                    type: integer
+                    enum:
+                    - 500001
+                  message:
+                    type: string
+                    minLength: 1
+                  data:
+                    type: 'null'
+              examples:
+                '500001':
+                  value:
+                    code: 500001
+                    message: 服务内部异常
+                    data: null
+        '502':
+          description: '502001: 上游响应不符合契约'
+          headers:
+            X-Request-ID:
+              schema:
+                type: string
+                minLength: 1
+                maxLength: 128
+                pattern: ^[A-Za-z0-9_.:-]+$
+                example: ref_001
+              required: true
+              description: 响应请求追踪号
+            Cache-Control:
+              schema:
+                const: no-store
+              required: true
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - code
+                - message
+                - data
+                additionalProperties: false
+                properties:
+                  code:
+                    type: integer
+                    enum:
+                    - 502001
+                  message:
+                    type: string
+                    minLength: 1
+                  data:
+                    type: 'null'
+              examples:
+                '502001':
+                  value:
+                    code: 502001
+                    message: 上游响应不符合契约
+                    data: null
+        '503':
+          description: '503001: 所需数据库确认不可用；503002: 身份或权限依赖不可用；503003: 必需依赖不可用；503004: 服务容量耗尽'
+          headers:
+            X-Request-ID:
+              schema:
+                type: string
+                minLength: 1
+                maxLength: 128
+                pattern: ^[A-Za-z0-9_.:-]+$
+                example: ref_001
+              required: true
+              description: 响应请求追踪号
+            Cache-Control:
+              schema:
+                const: no-store
+              required: true
+            Retry-After:
+              required: false
+              schema:
+                type: integer
+                minimum: 0
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - code
+                - message
+                - data
+                additionalProperties: false
+                properties:
+                  code:
+                    type: integer
+                    enum:
+                    - 503001
+                    - 503002
+                    - 503003
+                    - 503004
+                  message:
+                    type: string
+                    minLength: 1
+                  data:
+                    type: 'null'
+              examples:
+                '503001':
+                  value:
+                    code: 503001
+                    message: 所需数据库确认不可用
+                    data: null
+                '503002':
+                  value:
+                    code: 503002
+                    message: 身份或权限依赖不可用
+                    data: null
+                '503003':
+                  value:
+                    code: 503003
+                    message: 必需依赖不可用
+                    data: null
+                '503004':
+                  value:
+                    code: 503004
+                    message: 服务容量耗尽
+                    data: null
+        '504':
+          description: '504001: 等待上游超时'
+          headers:
+            X-Request-ID:
+              schema:
+                type: string
+                minLength: 1
+                maxLength: 128
+                pattern: ^[A-Za-z0-9_.:-]+$
+                example: ref_001
+              required: true
+              description: 响应请求追踪号
+            Cache-Control:
+              schema:
+                const: no-store
+              required: true
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - code
+                - message
+                - data
+                additionalProperties: false
+                properties:
+                  code:
+                    type: integer
+                    enum:
+                    - 504001
+                  message:
+                    type: string
+                    minLength: 1
+                  data:
+                    type: 'null'
+              examples:
+                '504001':
+                  value:
+                    code: 504001
+                    message: 等待上游超时
+                    data: null
+      x-authority: 计量域
+      x-permission-action: quota.fulfill
+      x-ui-pages:
+      - '23'
+      x-sequences:
+      - '06'
+      x-implementation-status: TARGET_ADAPTER_VERIFICATION
+      x-deadline-ms-proposed: 10000
+      x-body-max-bytes-proposed: 65536
+      x-idempotency-retention-proposed:
+        minimum-seconds: 604800
+        starts-at: first durable acceptance
+        cover-maximum-retry-window: true
+        retain-unresolved: true
+        owner-confirmation-required: true
+        unknown-or-expired-client-window: query original operation or manual reconciliation; no automatic replay or new key
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                input_digest:
+                  type: string
+                  pattern: ^sha256:[a-f0-9]{64}$
+                  example: sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
+              required:
+              - input_digest
+              additionalProperties: false
+            example:
+              input_digest: sha256:9999999999999999999999999999999999999999999999999999999999999999
+      security:
+      - quotaBff: []
+      x-control-plane-operation-id: fulfillQuotaChange
+  /quota-change-requests/{approval_id}:
+    get:
+      operationId: readQuotaChangeReceipt
+      tags:
+      - 审批与授权
+      summary: 查询审批及计量办理回执
+      description: 私有评审候选。按原审批关联核对稳定办理与消费标识；审批通过或已消费不等于计量已应用，权威依赖失败不能填为未应用。CONSUMED + UNKNOWN 不授恢复写入权；只有计量持久确认未提交且可恢复后，获权主体才可按原办理重验继续，不得重复消费。
+      parameters:
+      - name: approval_id
+        in: path
+        schema: *id001
+        required: true
+        description: 权威关联标识。
+      - name: traceparent
+        in: header
+        required: false
+        schema:
+          type: string
+        description: 可信上游合法上下文可接续；桌面、自报或无效上下文不作父链，由可信入口重建；不是权限或幂等依据
+      - name: X-Request-ID
+        in: header
+        schema: *id001
+        required: false
+        description: 可信同步链透传；异步另起请求。
+      - name: tracestate
+        in: header
+        schema:
+          type: string
+        required: false
+        description: 仅随可信traceparent使用。
+      - name: X-Governance-Delegation
+        in: header
+        schema:
+          type: string
+          minLength: 1
+        required: true
+        description: 代理人必须提交可核验具名员工委托；不能用请求体声明身份。
+      responses:
+        '200':
+          description: 当前业务事实
+          headers:
+            X-Request-ID:
+              schema:
+                type: string
+                minLength: 1
+                maxLength: 128
+                pattern: ^[A-Za-z0-9_.:-]+$
+                example: ref_001
+              required: true
+              description: 响应请求追踪号
+            Cache-Control:
+              schema:
+                const: no-store
+              required: true
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - code
+                - message
+                - data
+                additionalProperties: false
+                properties:
+                  code:
+                    type: integer
+                    const: 0
+                  message:
+                    type: string
+                    const: success
+                  data:
+                    $ref: '#/components/schemas/QuotaChangeReceipt'
+              example:
+                code: 0
+                message: success
+                data:
+                  approval_id: approval_quota_001
+                  fulfillment_id: quota_fulfillment_001
+                  consumption_state: CONSUMED
+                  application_state: UNKNOWN
+                  reason_code: null
+                  balance: null
+        '400':
+          description: '400001: 请求结构不合法；400002: 缺必填参数或请求头；400003: 参数值不合法'
+          headers:
+            X-Request-ID:
+              schema:
+                type: string
+                minLength: 1
+                maxLength: 128
+                pattern: ^[A-Za-z0-9_.:-]+$
+                example: ref_001
+              required: true
+              description: 响应请求追踪号
+            Cache-Control:
+              schema:
+                const: no-store
+              required: true
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - code
+                - message
+                - data
+                additionalProperties: false
+                properties:
+                  code:
+                    type: integer
+                    enum:
+                    - 400001
+                    - 400002
+                    - 400003
+                  message:
+                    type: string
+                    minLength: 1
+                  data:
+                    type: 'null'
+              examples:
+                '400001':
+                  value:
+                    code: 400001
+                    message: 请求结构不合法
+                    data: null
+                '400002':
+                  value:
+                    code: 400002
+                    message: 缺必填参数或请求头
+                    data: null
+                '400003':
+                  value:
+                    code: 400003
+                    message: 参数值不合法
+                    data: null
+        '401':
+          description: '401001: 凭据缺失或无效；401002: 凭据已确认过期'
+          headers:
+            X-Request-ID:
+              schema:
+                type: string
+                minLength: 1
+                maxLength: 128
+                pattern: ^[A-Za-z0-9_.:-]+$
+                example: ref_001
+              required: true
+              description: 响应请求追踪号
+            Cache-Control:
+              schema:
+                const: no-store
+              required: true
+            WWW-Authenticate:
+              required: true
+              schema:
+                type: string
+                pattern: ^Bearer(?:[ \t]+[^\r\n]+)?$
+              example: Bearer
+              description: Bearer challenge; omit error when credentials are absent; invalid_token may be included when the token is confirmed invalid
+                or expired.
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - code
+                - message
+                - data
+                additionalProperties: false
+                properties:
+                  code:
+                    type: integer
+                    enum:
+                    - 401001
+                    - 401002
+                  message:
+                    type: string
+                    minLength: 1
+                  data:
+                    type: 'null'
+              examples:
+                '401001':
+                  value:
+                    code: 401001
+                    message: 凭据缺失或无效
+                    data: null
+                '401002':
+                  value:
+                    code: 401002
+                    message: 凭据已确认过期
+                    data: null
+        '403':
+          description: '403001: 对象或动作权限不足'
+          headers:
+            X-Request-ID:
+              schema:
+                type: string
+                minLength: 1
+                maxLength: 128
+                pattern: ^[A-Za-z0-9_.:-]+$
+                example: ref_001
+              required: true
+              description: 响应请求追踪号
+            Cache-Control:
+              schema:
+                const: no-store
+              required: true
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - code
+                - message
+                - data
+                additionalProperties: false
+                properties:
+                  code:
+                    type: integer
+                    enum:
+                    - 403001
+                  message:
+                    type: string
+                    minLength: 1
+                  data:
+                    type: 'null'
+              examples:
+                '403001':
+                  value:
+                    code: 403001
+                    message: 对象或动作权限不足
+                    data: null
+        '404':
+          description: '404001: 对象不存在或不可见'
+          headers:
+            X-Request-ID:
+              schema:
+                type: string
+                minLength: 1
+                maxLength: 128
+                pattern: ^[A-Za-z0-9_.:-]+$
+                example: ref_001
+              required: true
+              description: 响应请求追踪号
+            Cache-Control:
+              schema:
+                const: no-store
+              required: true
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - code
+                - message
+                - data
+                additionalProperties: false
+                properties:
+                  code:
+                    type: integer
+                    enum:
+                    - 404001
+                  message:
+                    type: string
+                    minLength: 1
+                  data:
+                    type: 'null'
+              examples:
+                '404001':
+                  value:
+                    code: 404001
+                    message: 对象不存在或不可见
+                    data: null
+        '429':
+          description: '429002: 请求频率超限'
+          headers:
+            X-Request-ID:
+              schema:
+                type: string
+                minLength: 1
+                maxLength: 128
+                pattern: ^[A-Za-z0-9_.:-]+$
+                example: ref_001
+              required: true
+              description: 响应请求追踪号
+            Cache-Control:
+              schema:
+                const: no-store
+              required: true
+            Retry-After:
+              required: false
+              schema:
+                type: integer
+                minimum: 0
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - code
+                - message
+                - data
+                additionalProperties: false
+                properties:
+                  code:
+                    type: integer
+                    enum:
+                    - 429002
+                  message:
+                    type: string
+                    minLength: 1
+                  data:
+                    type: 'null'
+              examples:
+                '429002':
+                  value:
+                    code: 429002
+                    message: 请求频率超限
+                    data: null
+        '500':
+          description: '500001: 服务内部异常'
+          headers:
+            X-Request-ID:
+              schema:
+                type: string
+                minLength: 1
+                maxLength: 128
+                pattern: ^[A-Za-z0-9_.:-]+$
+                example: ref_001
+              required: true
+              description: 响应请求追踪号
+            Cache-Control:
+              schema:
+                const: no-store
+              required: true
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - code
+                - message
+                - data
+                additionalProperties: false
+                properties:
+                  code:
+                    type: integer
+                    enum:
+                    - 500001
+                  message:
+                    type: string
+                    minLength: 1
+                  data:
+                    type: 'null'
+              examples:
+                '500001':
+                  value:
+                    code: 500001
+                    message: 服务内部异常
+                    data: null
+        '502':
+          description: '502001: 上游响应不符合契约'
+          headers:
+            X-Request-ID:
+              schema:
+                type: string
+                minLength: 1
+                maxLength: 128
+                pattern: ^[A-Za-z0-9_.:-]+$
+                example: ref_001
+              required: true
+              description: 响应请求追踪号
+            Cache-Control:
+              schema:
+                const: no-store
+              required: true
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - code
+                - message
+                - data
+                additionalProperties: false
+                properties:
+                  code:
+                    type: integer
+                    enum:
+                    - 502001
+                  message:
+                    type: string
+                    minLength: 1
+                  data:
+                    type: 'null'
+              examples:
+                '502001':
+                  value:
+                    code: 502001
+                    message: 上游响应不符合契约
+                    data: null
+        '503':
+          description: '503002: 身份或权限依赖不可用；503003: 必需依赖不可用；503004: 服务容量耗尽'
+          headers:
+            X-Request-ID:
+              schema:
+                type: string
+                minLength: 1
+                maxLength: 128
+                pattern: ^[A-Za-z0-9_.:-]+$
+                example: ref_001
+              required: true
+              description: 响应请求追踪号
+            Cache-Control:
+              schema:
+                const: no-store
+              required: true
+            Retry-After:
+              required: false
+              schema:
+                type: integer
+                minimum: 0
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - code
+                - message
+                - data
+                additionalProperties: false
+                properties:
+                  code:
+                    type: integer
+                    enum:
+                    - 503002
+                    - 503003
+                    - 503004
+                  message:
+                    type: string
+                    minLength: 1
+                  data:
+                    type: 'null'
+              examples:
+                '503002':
+                  value:
+                    code: 503002
+                    message: 身份或权限依赖不可用
+                    data: null
+                '503003':
+                  value:
+                    code: 503003
+                    message: 必需依赖不可用
+                    data: null
+                '503004':
+                  value:
+                    code: 503004
+                    message: 服务容量耗尽
+                    data: null
+        '504':
+          description: '504001: 等待上游超时'
+          headers:
+            X-Request-ID:
+              schema:
+                type: string
+                minLength: 1
+                maxLength: 128
+                pattern: ^[A-Za-z0-9_.:-]+$
+                example: ref_001
+              required: true
+              description: 响应请求追踪号
+            Cache-Control:
+              schema:
+                const: no-store
+              required: true
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - code
+                - message
+                - data
+                additionalProperties: false
+                properties:
+                  code:
+                    type: integer
+                    enum:
+                    - 504001
+                  message:
+                    type: string
+                    minLength: 1
+                  data:
+                    type: 'null'
+              examples:
+                '504001':
+                  value:
+                    code: 504001
+                    message: 等待上游超时
+                    data: null
+      x-authority: 审批域
+      x-permission-action: quota.request.read
+      x-ui-pages:
+      - '13'
+      - '18'
+      - '19'
+      - '20'
+      x-sequences:
+      - '02'
+      - '03'
+      - '07'
+      - '11'
+      - '14'
+      x-implementation-status: TARGET_ADAPTER_VERIFICATION
+      x-deadline-ms-proposed: 10000
+      x-body-max-bytes-proposed: 65536
+      security:
+      - quotaBff: []
+components:
+  securitySchemes:
+    quotaBff:
+      type: http
+      scheme: bearer
+      description: 控制面代理具名员工到计量域的独立管理受众；不能用物理调用计量凭据办理调额。
+  schemas:
+    QuotaChangeReceipt:
+      type: object
+      additionalProperties: false
+      description: 私有目标候选。未开始、办理确认未应用和提交未知是不同事实；不作为公开审批返回体。
+      required: [approval_id, fulfillment_id, consumption_state, application_state, reason_code, balance]
+      properties:
+        approval_id: {type: string, minLength: 1, maxLength: 128}
+        fulfillment_id: {type: [string, 'null'], minLength: 1, maxLength: 128, description: 持久登记后的稳定办理标识，不随调用者或 HTTP 键变化。}
+        consumption_state: {enum: [NOT_CONSUMED, CONSUMED, UNKNOWN]}
+        application_state: {enum: [NOT_STARTED, NOT_APPLIED, APPLIED, UNKNOWN]}
+        reason_code: {type: [string, 'null'], minLength: 1, maxLength: 128}
+        balance:
+          anyOf:
+          - {$ref: '#/components/schemas/Balance'}
+          - {type: 'null'}
+      oneOf:
+      - properties:
+          application_state: {const: NOT_STARTED}
+          consumption_state: {const: NOT_CONSUMED}
+          fulfillment_id: {type: 'null'}
+          reason_code: {type: 'null'}
+          balance: {type: 'null'}
+      - properties:
+          application_state: {const: NOT_APPLIED}
+          consumption_state: {const: CONSUMED}
+          fulfillment_id: {type: string}
+          reason_code: {type: string}
+          balance: {type: 'null'}
+      - properties:
+          application_state: {const: APPLIED}
+          consumption_state: {const: CONSUMED}
+          fulfillment_id: {type: string}
+          reason_code: {type: 'null'}
+          balance: {$ref: '#/components/schemas/Balance'}
+      - properties:
+          application_state: {const: UNKNOWN}
+          consumption_state: {enum: [UNKNOWN, CONSUMED]}
+          fulfillment_id: {type: string}
+          reason_code: {type: 'null'}
+          balance: {type: 'null'}
+    Approval:
+      type: object
+      properties:
+        id:
+          type: string
+          minLength: 1
+          maxLength: 128
+          pattern: ^[A-Za-z0-9_.:-]+$
+          example: ref_001
+        object_id:
+          type: string
+          minLength: 1
+          maxLength: 128
+          pattern: ^[A-Za-z0-9_.:-]+$
+          example: ref_001
+        object_version:
+          type: string
+          minLength: 1
+          maxLength: 128
+          pattern: ^[A-Za-z0-9_.:-]+$
+          example: ref_001
+        input_digest:
+          type: string
+          pattern: ^sha256:[a-f0-9]{64}$
+          example: sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
+        action:
+          type: string
+          minLength: 1
+          maxLength: 128
+          pattern: ^[A-Za-z0-9_.:-]+$
+          example: ref_001
+        status:
+          type: string
+          enum:
+          - PENDING
+          - APPROVED
+          - RETURNED
+          - WITHDRAWN
+          - EXPIRED
+        expires_at:
+          type: string
+          format: date-time
+          example: '2026-12-19T12:00:00Z'
+        allowed_actions:
+          type: array
+          items:
+            type: string
+            minLength: 1
+            maxLength: 128
+            pattern: ^[A-Za-z0-9_.:-]+$
+            example: ref_001
+          maxItems: 100
+      required:
+      - id
+      - object_id
+      - object_version
+      - input_digest
+      - action
+      - status
+      - expires_at
+      - allowed_actions
+      additionalProperties: false
+      description: 审批域统一投影；按可信动作及对象类型分流，不按ID前缀。
+    Balance:
+      type: object
+      properties:
+        account_id:
+          type: string
+          minLength: 1
+          maxLength: 128
+          pattern: ^[A-Za-z0-9_.:-]+$
+          example: ref_001
+        unit:
+          type: string
+          minLength: 1
+          maxLength: 256
+          example: 示例名称
+        limit:
+          type: string
+          pattern: ^(0|[1-9][0-9]*)(\.[0-9]+)?$
+          example: '10.00'
+        settled:
+          type: string
+          pattern: ^(0|[1-9][0-9]*)(\.[0-9]+)?$
+          example: '10.00'
+        reserved:
+          type: string
+          pattern: ^(0|[1-9][0-9]*)(\.[0-9]+)?$
+          example: '10.00'
+        remaining:
+          type: string
+          pattern: ^(0|[1-9][0-9]*)(\.[0-9]+)?$
+          example: '10.00'
+        as_of:
+          type: string
+          format: date-time
+          example: '2026-12-19T12:00:00Z'
+        config_revision:
+          type: string
+          minLength: 1
+          maxLength: 128
+          pattern: ^[A-Za-z0-9_.:-]+$
+          example: ref_001
+      required:
+      - account_id
+      - unit
+      - limit
+      - settled
+      - reserved
+      - remaining
+      - as_of
+      - config_revision
+      additionalProperties: false
+      description: 周期余额权威计算；未知预占仍占额。
+      x-business-invariants:
+      - 同一账户、周期、单位和水位按定点值校验 remaining = max(0, limit - settled - reserved)；超限保留实耗，不能截断已结算量。
+    Quota:
+      type: object
+      properties:
+        id:
+          type: string
+          minLength: 1
+          maxLength: 128
+          pattern: ^[A-Za-z0-9_.:-]+$
+          example: ref_001
+        scope:
+          $ref: '#/components/schemas/Scope'
+        subject_ref:
+          type: string
+          minLength: 1
+          maxLength: 128
+          pattern: ^[A-Za-z0-9_.:-]+$
+          example: ref_001
+        unit:
+          type: string
+          minLength: 1
+          maxLength: 256
+          example: 示例名称
+        period_start:
+          type: string
+          format: date-time
+          example: '2026-12-19T12:00:00Z'
+        period_end:
+          type: string
+          format: date-time
+          example: '2026-12-20T12:00:00Z'
+        limit:
+          type: string
+          pattern: ^(0|[1-9][0-9]*)(\.[0-9]+)?$
+          example: '10.00'
+      required:
+      - id
+      - scope
+      - subject_ref
+      - unit
+      - period_start
+      - period_end
+      - limit
+      additionalProperties: false
+      description: 计量域权威绝对额度配置。
+    QuotaList:
+      x-business-invariants:
+      - 同一授权范围、过滤条件及读水位下按 id 校验页内与跨页唯一性，禁止同标识异值重复。
+      type: object
+      properties:
+        items:
+          type: array
+          uniqueItems: true
+          items:
+            $ref: '#/components/schemas/Quota'
+          maxItems: 100
+        next_cursor:
+          anyOf:
+          - type: string
+            minLength: 1
+            maxLength: 2048
+            example: opaque_cursor
+          - type: 'null'
+      required:
+      - items
+      - next_cursor
+      additionalProperties: false
+      description: 授权列表；无下一页为null，空items为[]。
+    Scope:
+      type: object
+      properties:
+        resource_id:
+          type: string
+          minLength: 1
+          maxLength: 128
+          pattern: ^[A-Za-z0-9_.:-]+$
+          example: ref_001
+        project_ref:
+          type: string
+          minLength: 1
+          maxLength: 128
+          pattern: ^[A-Za-z0-9_.:-]+$
+          example: ref_001
+        environment_ref:
+          type: string
+          minLength: 1
+          maxLength: 128
+          pattern: ^[A-Za-z0-9_.:-]+$
+          example: ref_001
+        data_scope_ref:
+          type: string
+          minLength: 1
+          maxLength: 128
+          pattern: ^[A-Za-z0-9_.:-]+$
+          example: ref_001
+      required: []
+      additionalProperties: false
+      description: 范围约束；缺省不得推导为通配，由权限策略拒绝或按明示范围核验。
+x-location-mapping: 内部201审批相关Location指向本域只读提交回执；控制面按已核实的审批ID改写为既有 /api/v2/approvals/{approval_id}。其他Location映射至相同资源的既有公开GET；不新增公开路由。
+x-approval-source-dependency: 创建、消费及未知后读回都按持久源命令；核对来源、精确输入摘要、批准动作与原消费者操作ID。超时不等于未消费；必须可区分已由原命令消费、由其他命令消费、确定未消费和仍未知。仅审批域提供权威事实；其实际机器接口仍待联合验证。

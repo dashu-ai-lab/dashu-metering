@@ -1,0 +1,294 @@
+openapi: 3.1.0
+x-contract-status: FORMAL_DESIGN_BASELINE
+x-baseline-version: '1.0'
+x-baseline-date: '2026-12-26'
+x-activation-status: INTEGRATION_REQUIRED
+info:
+  title: Metering P0-BG atomic reservation and first-send grant
+  version: 1.0.0
+  description: >-
+    计量服务 §3.4.1 目标，尚未装配或联验。仅 P0-BG 单模型 WORKER/TASK。
+    不替换试点分步契约，不降级为分步调用。禁止代理、SDK 和 HTTP 客户端自动重试或重定向此 POST。
+    匹配路径但方法不支持时，入口返回无正文 405，并带 Allow、X-Request-ID、Cache-Control: no-store；未知路径不是 405。
+paths:
+  /internal/v1/usage/invocations/{invocation_id}/reservation-admissions:
+    post:
+      operationId: reserveAndAdmitBackgroundInvocation
+      security: [{gatewayMTLS: [], meteringBearer: []}]
+      description: >-
+        网关首次身份在线核验后，以原 PREPARED 绑定申请权威预占和首次发送权，同一事务原子写入。
+        计量按可信归因计算全部适用硬账户（含启用的个人总额及根任务预算）；任一缺失、未知或不足均不部分写入或授许可。
+        原账户、配置修订、周期和费率绑定在本次占额；查证和历史账务不重新命中账户。
+        与 HOLD 同事务保存可本域独立回读的不可变锁价快照，含原资源及路由围栏、费率版本、分项语义、币种、单位、最低收费、精度及舍入规则。无法保证完整锁价或保守上界时拒绝准入；历史结算不查询当前费率。
+        现时鉴权后查原键；同键同参只返回原业务快照，不能授予发送权；异参 409002；同调用换键或绑定冲突 409001。
+        请求摘要覆盖 invocation_id 与规范化全 Body。拒绝 Query 和未知/重复字段；正文最大 8192 字节。
+        首次可靠直连回执且匹配原进程 PREPARED、调用绑定与期限时才持有发送权；仍须进行最终权威复核和独立持久 SEND_INTENT。
+        网关正常路径仅提交一次合并准入，不串行调用预算预检、当前费率预览或兼容分步写接口；
+        计量仍在准入事务核验适用账户和锁定费率，首发仍受网关终验和持久发送意图门禁约束。
+        响应未知按原 invocation_id 通过既有受权 GET 查证；查证不发许可，查无、超时及重放均不得补发或释放。
+        H-03 联审增量随关闭契约启用时，原准入与永久禁入共享计量本域同一调用级裁决点。永久禁入先提交则迟到准入返回 409001，不授许可、不写 HOLD；独立裁决不是准入重试。
+      x-request-max-bytes: 8192
+      x-readback:
+        method: GET
+        path: /internal/v1/usage/invocations/{invocation_id}/reservation
+        send-grant: absent
+        unknown-action: 保留原调用与适用占额，不回退、不换键、不补发；释放按原计量证据对账
+      x-send-grant-cases:
+        first-confirmed-commit: granted
+        authorized-identical-replay: not-granted
+        failure-or-readback: absent
+      x-error-codes:
+        '400': [400001, 400002, 400003]
+        '401': [401001, 401002]
+        '403': [403001]
+        '404': [404001]
+        '409': [409001, 409002]
+        '429': [429003, 429004]
+        '500': [500001]
+        '503': [503001, 503002, 503003, 503004]
+        '504': [504001]
+      parameters:
+        - {name: invocation_id, in: path, required: true, schema: {$ref: '#/components/schemas/Id'}}
+        - name: Idempotency-Key
+          in: header
+          required: true
+          schema: {type: string, pattern: '^[A-Za-z0-9_-]{16,128}$'}
+        - name: X-Task-Delegation
+          in: header
+          required: true
+          description: 确切 WORKER/TASK 的计量动作委托；不替代网关 mTLS 与服务凭据。
+          schema: {type: string, minLength: 1}
+        - name: X-Request-ID
+          in: header
+          required: false
+          description: 仅可信同步上游可接续，否则新建，不作为权威操作坐标。
+          schema: {$ref: '#/components/schemas/Id'}
+        - name: traceparent
+          in: header
+          required: false
+          description: 仅接续可信有效上下文，无效则重建，不用于授权或幂等。
+          schema: {type: string}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/AdmissionRequest'}
+            example:
+              dispatch_id: dispatch_demo
+              request_digest: sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
+              binding: {task_id: task_demo, attempt_id: attempt_demo, claim_id: claim_demo, epoch: 5}
+              runtime_config_ref:
+                id: config_demo
+                version_id: v1
+                digest: sha256:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb
+              model_ref:
+                id: model_demo
+                version_id: v2
+                digest: sha256:cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc
+              profile_digest: sha256:dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd
+              price_version: price_demo
+              input_tokens: 120
+              max_output_tokens: 80
+              accept_before: '2026-12-25T12:45:30Z'
+      responses:
+        '200':
+          description: 预占与准入已提交或重放原业务回执；仅首次确认提交携带 granted。
+          headers:
+            X-Request-ID: {$ref: '#/components/headers/RequestId'}
+            Cache-Control: {$ref: '#/components/headers/NoStore'}
+            X-Send-Grant:
+              required: true
+              schema: {type: string, enum: [granted, not-granted]}
+              description: 获准的首次原直连响应为 granted，重放为 not-granted，不能用响应正文推导许可。
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/AdmissionResponse'}
+              example:
+                code: 0
+                message: success
+                data:
+                  invocation_id: inv_demo
+                  reservation_id: reservation_demo
+                  dispatch_id: dispatch_demo
+                  request_digest: sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
+                  dispatch_state: ADMITTED
+                  expires_at: '2026-12-25T12:45:20Z'
+        '400': {$ref: '#/components/responses/Failure400'}
+        '401':
+          description: 服务 Bearer 缺失、无效或过期；mTLS 握手失败没有 HTTP 响应。
+          headers:
+            X-Request-ID: {$ref: '#/components/headers/RequestId'}
+            Cache-Control: {$ref: '#/components/headers/NoStore'}
+            WWW-Authenticate: {required: true, schema: {type: string, enum: ['Bearer', 'Bearer error="invalid_token"']}}
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - {$ref: "#/components/schemas/Failure"}
+                  - {properties: {code: {enum: [401001, 401002]}}}
+        '403': {$ref: '#/components/responses/Failure403'}
+        '404': {$ref: '#/components/responses/Failure404'}
+        '409':
+          description: 绑定或状态冲突 409001；同键异参 409002；不携带发送权。
+          headers:
+            X-Request-ID: {$ref: '#/components/headers/RequestId'}
+            Cache-Control: {$ref: '#/components/headers/NoStore'}
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - {$ref: '#/components/schemas/Failure'}
+                  - {properties: {code: {enum: [409001, 409002]}}}
+              example: {code: 409002, message: 同一幂等键对应的请求内容不一致, data: null}
+        '429': {$ref: '#/components/responses/Failure429'}
+        '500': {$ref: '#/components/responses/Failure500'}
+        '503': {$ref: '#/components/responses/Failure503'}
+        '504': {$ref: '#/components/responses/Failure504'}
+components:
+  securitySchemes:
+    gatewayMTLS: {type: mutualTLS, description: 登记的实际 Higress 私有出站边界}
+    meteringBearer: {type: http, scheme: bearer, description: 计量专用服务身份及准入动作}
+  headers:
+    RequestId: {required: true, schema: {$ref: '#/components/schemas/Id'}}
+    NoStore: {required: true, schema: {const: no-store}}
+  responses:
+    Failure400:
+      description: 拒绝或不可确认，不带发送权；未知结果只按原坐标受权查证。
+      headers:
+        X-Request-ID: {$ref: '#/components/headers/RequestId'}
+        Cache-Control: {$ref: '#/components/headers/NoStore'}
+      content:
+        application/json:
+          schema:
+            allOf:
+              - {$ref: "#/components/schemas/Failure"}
+              - {properties: {code: {enum: [400001, 400002, 400003]}}}
+    Failure403:
+      description: 拒绝或不可确认，不带发送权；未知结果只按原坐标受权查证。
+      headers:
+        X-Request-ID: {$ref: '#/components/headers/RequestId'}
+        Cache-Control: {$ref: '#/components/headers/NoStore'}
+      content:
+        application/json:
+          schema:
+            allOf:
+              - {$ref: "#/components/schemas/Failure"}
+              - {properties: {code: {enum: [403001]}}}
+    Failure404:
+      description: 拒绝或不可确认，不带发送权；未知结果只按原坐标受权查证。
+      headers:
+        X-Request-ID: {$ref: '#/components/headers/RequestId'}
+        Cache-Control: {$ref: '#/components/headers/NoStore'}
+      content:
+        application/json:
+          schema:
+            allOf:
+              - {$ref: "#/components/schemas/Failure"}
+              - {properties: {code: {enum: [404001]}}}
+    Failure429:
+      description: 拒绝或不可确认，不带发送权；未知结果只按原坐标受权查证。
+      headers:
+        X-Request-ID: {$ref: '#/components/headers/RequestId'}
+        Cache-Control: {$ref: '#/components/headers/NoStore'}
+      content:
+        application/json:
+          schema:
+            allOf:
+              - {$ref: "#/components/schemas/Failure"}
+              - {properties: {code: {enum: [429003, 429004]}}}
+    Failure500:
+      description: 拒绝或不可确认，不带发送权；未知结果只按原坐标受权查证。
+      headers:
+        X-Request-ID: {$ref: '#/components/headers/RequestId'}
+        Cache-Control: {$ref: '#/components/headers/NoStore'}
+      content:
+        application/json:
+          schema:
+            allOf:
+              - {$ref: "#/components/schemas/Failure"}
+              - {properties: {code: {enum: [500001]}}}
+    Failure503:
+      description: 拒绝或不可确认，不带发送权；未知结果只按原坐标受权查证。
+      headers:
+        X-Request-ID: {$ref: '#/components/headers/RequestId'}
+        Cache-Control: {$ref: '#/components/headers/NoStore'}
+      content:
+        application/json:
+          schema:
+            allOf:
+              - {$ref: "#/components/schemas/Failure"}
+              - {properties: {code: {enum: [503001, 503002, 503003, 503004]}}}
+    Failure504:
+      description: 拒绝或不可确认，不带发送权；未知结果只按原坐标受权查证。
+      headers:
+        X-Request-ID: {$ref: '#/components/headers/RequestId'}
+        Cache-Control: {$ref: '#/components/headers/NoStore'}
+      content:
+        application/json:
+          schema:
+            allOf:
+              - {$ref: "#/components/schemas/Failure"}
+              - {properties: {code: {enum: [504001]}}}
+  schemas:
+    Id: {type: string, pattern: '^[A-Za-z0-9_.:-]{1,128}$', not: {enum: ['.', '..']}}
+    Digest: {type: string, pattern: '^sha256:[0-9a-f]{64}$'}
+    UtcTime: {type: string, format: date-time, pattern: 'Z$'}
+    PositiveInteger: {type: integer, minimum: 1, maximum: 9007199254740991}
+    VersionRef:
+      type: object
+      additionalProperties: false
+      required: [id, version_id, digest]
+      properties:
+        id: {$ref: '#/components/schemas/Id'}
+        version_id: {$ref: '#/components/schemas/Id'}
+        digest: {$ref: '#/components/schemas/Digest'}
+    ExecutionBinding:
+      type: object
+      additionalProperties: false
+      required: [task_id, attempt_id, claim_id, epoch]
+      properties:
+        task_id: {$ref: '#/components/schemas/Id'}
+        attempt_id: {$ref: '#/components/schemas/Id'}
+        claim_id: {$ref: '#/components/schemas/Id'}
+        epoch: {$ref: '#/components/schemas/PositiveInteger'}
+    AdmissionRequest:
+      type: object
+      additionalProperties: false
+      required: [dispatch_id, request_digest, binding, runtime_config_ref, model_ref, profile_digest, price_version, input_tokens, max_output_tokens, accept_before]
+      properties:
+        dispatch_id: {$ref: '#/components/schemas/Id'}
+        request_digest: {$ref: '#/components/schemas/Digest'}
+        binding: {$ref: '#/components/schemas/ExecutionBinding'}
+        runtime_config_ref: {$ref: '#/components/schemas/VersionRef'}
+        model_ref: {$ref: '#/components/schemas/VersionRef'}
+        profile_digest: {$ref: '#/components/schemas/Digest'}
+        price_version: {$ref: '#/components/schemas/Id'}
+        input_tokens: {type: integer, minimum: 0, maximum: 9007199254740991}
+        max_output_tokens: {$ref: '#/components/schemas/PositiveInteger'}
+        accept_before: {$ref: '#/components/schemas/UtcTime'}
+    AdmissionResponse:
+      type: object
+      additionalProperties: false
+      required: [code, message, data]
+      properties:
+        code: {const: 0}
+        message: {const: success}
+        data:
+          type: object
+          additionalProperties: false
+          required: [invocation_id, reservation_id, dispatch_id, request_digest, dispatch_state, expires_at]
+          properties:
+            invocation_id: {$ref: '#/components/schemas/Id'}
+            reservation_id: {$ref: '#/components/schemas/Id'}
+            dispatch_id: {$ref: '#/components/schemas/Id'}
+            request_digest: {$ref: '#/components/schemas/Digest'}
+            dispatch_state: {const: ADMITTED}
+            expires_at: {$ref: '#/components/schemas/UtcTime'}
+    Failure:
+      type: object
+      additionalProperties: false
+      required: [code, message, data]
+      properties:
+        code: {type: integer, minimum: 400000, maximum: 599999}
+        message: {type: string, minLength: 1}
+        data: {type: 'null'}
