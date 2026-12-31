@@ -1,0 +1,3 @@
+.tmp-pgcheck/
+.tmp-*-pgcheck/
+.tmp-tls-fixtures/

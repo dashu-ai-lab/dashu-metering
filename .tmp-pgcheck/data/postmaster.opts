@@ -1,1 +1,0 @@
-/opt/homebrew/Cellar/postgresql@19/19.0/bin/postgres "-D" "dashu-metering/.tmp-pgcheck/data" "-k" "/tmp/mtrpg" "-p" "55432" "-c" "listen_addresses="
