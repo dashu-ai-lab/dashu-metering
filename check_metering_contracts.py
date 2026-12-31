@@ -16,7 +16,7 @@ from openapi_spec_validator import validate
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[2]
 DOCS = ROOT / "dashu-ai-document/03-接口与协议"
-PUBLIC = ROOT / "dashu-ai-services/access/dashu-control-plane/openapi.control-v2-target.yaml"
+PUBLIC = ROOT / "dashu-ai-services/access/dashu-control-panel/openapi.control-v2-target.yaml"
 PRIVATE = HERE / "openapi.metering-recovery-v1-review.yaml"
 COUNTS = {"examples": 0, "metering_packets": 0, "control_checks": 0, "cases": 0}
 

@@ -16,7 +16,7 @@ PY
 python3 - <<'PY'
 import yaml
 priv = yaml.safe_load(open('openapi.metering-recovery-v1-review.yaml', encoding='utf-8'))
-pub = yaml.safe_load(open('../dashu-control-plane/openapi.control-v2-target.yaml', encoding='utf-8'))
+pub = yaml.safe_load(open('../dashu-control-panel/openapi.control-v2-target.yaml', encoding='utf-8'))
 for n in ('Usage','UsageDetail','UsageSummary','UsageList','InvocationMeasurement','Balance'):
     print(n, priv['components']['schemas'][n] == pub['components']['schemas'][n])
 PY
@@ -53,7 +53,7 @@ PY
 
 ## 8 项公开映射与 6 个共享 Schema
 
-控制面 `dashu-control-plane/openapi.control-v2-target.yaml`（1.0.10-review，121 操作）中额度／用量分组的 8 项，与私有目录按 `signature()` 逐项对应：
+控制面 `dashu-control-panel/openapi.control-v2-target.yaml`（1.0.10-review，121 操作）中额度／用量分组的 8 项，与私有目录按 `signature()` 逐项对应：
 
 | 公开路径（省略 `/api/v2`） | operationId |
 |---|---|
@@ -86,7 +86,7 @@ PY
 | 方案命名与目录冲突 | `schema/metering_service.sql`、`007_task_tariffs.sql`、统一 `database/` 根已被最终裁决废弃；仓内仅有 `database/<库名>/schema.sql` | 不恢复旧名、不新建 `candidate/`／`_review/`／评审索引或第二套基线 |
 | 协议冲突 | M-06 审批消费差异／恢复授权／公开错误映射、M-07 `PARTIAL` 与独立诊断、H-03 `admission-finalizations`、11 项 P0-BG 交接私有线规与 16 项授权矩阵仍待会签；`listEmployeeUsage` 为待冻结候选 | 未联签不启用对应分支、不新增正式状态枚举或公开路由；候选开关默认 `false` |
 | 门禁冲突 | `MDB-Q1`–`Q5`／`MDB-G1`–`G3`、`ERR-01`／`IDEM-02`／`REV-03`／`SSE-04`／`AUD-05`、`H-01`–`H-04`、`BG-M01`–`BG-M07`、`P0-BG`／`REL-05` | 保持 `GATE_PENDING`／待决，不勾选验收 Case，不把本清单或严格校验当放行证据 |
-| 历史证据冲突 | `check_metering_contracts.py:17-19`、`:510` 的 `ROOT = HERE.parents[2]` 推导到 `/Users/zouqifeng/Documents/go/src/`，`dashu-ai-document/03-接口与协议`、`dashu-ai-services/access/dashu-control-plane/openapi.control-v2-target.yaml`、`dashu-ai-services/task/dashu-task/openapi.task-metering-handoff-v1-review.yaml` 均不存在；`postgres_integration_test.go` 引用的 `../../schema/metering_service.sql` 亦不存在；`internal/metering/testdata/legacy_task_meter_role.sql` 为旧授权样例 | 脚本只作离线静态基准，不改旧 monorepo 常量、不伪造其通过输出；旧列 SQL 与旧夹具只作迁移证据、不作为目标基线 |
+| 历史证据冲突 | `check_metering_contracts.py:17-19`、`:510` 的 `ROOT = HERE.parents[2]` 推导到 `/Users/zouqifeng/Documents/go/src/`，`dashu-ai-document/03-接口与协议`、`dashu-ai-services/access/dashu-control-panel/openapi.control-v2-target.yaml`、`dashu-ai-services/task/dashu-task/openapi.task-metering-handoff-v1-review.yaml` 均不存在；`postgres_integration_test.go` 引用的 `../../schema/metering_service.sql` 亦不存在；`internal/metering/testdata/legacy_task_meter_role.sql` 为旧授权样例 | 脚本只作离线静态基准，不改旧 monorepo 常量、不伪造其通过输出；旧列 SQL 与旧夹具只作迁移证据、不作为目标基线 |
 | 版本状态冲突 | 两份 `schema.sql` 仍标「评审稿，非冻结」；`GET /usage/employees` 的 128/129/256/257 字符实测与目录数据源未具备 | 不冻结结构、不提前启用候选、不宣称正式空库初始化／回填／角色重授 |
 
 ## 应用阶段新增差异登记（只读，2026-12-29）
