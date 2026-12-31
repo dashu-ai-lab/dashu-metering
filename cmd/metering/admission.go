@@ -7,9 +7,9 @@ import (
 	"strconv"
 	"time"
 
-	"dashu-metering/internal/application"
-	"dashu-metering/internal/platform/specconst"
-	"dashu-metering/internal/transport"
+	"github.com/dashu-ai-lab/dashu-metering/internal/application"
+	"github.com/dashu-ai-lab/dashu-metering/internal/platform/specconst"
+	"github.com/dashu-ai-lab/dashu-metering/internal/transport"
 )
 
 // 合并准入的具名边界；单位与币种由正式协议的计价口径固定，不从请求头自报。

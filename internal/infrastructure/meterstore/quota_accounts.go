@@ -4,8 +4,8 @@ import (
 	"context"
 	"database/sql"
 
-	"dashu-metering/internal/application"
-	"dashu-metering/internal/platform/specconst"
+	"github.com/dashu-ai-lab/dashu-metering/internal/application"
+	"github.com/dashu-ai-lab/dashu-metering/internal/platform/specconst"
 )
 
 var errQuotaAccountsDown = specconst.Fail(specconst.CodeDependency, "额度账户只读投影不可用", nil)

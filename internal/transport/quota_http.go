@@ -9,8 +9,8 @@ import (
 	"strings"
 	"time"
 
-	"dashu-metering/internal/application"
-	"dashu-metering/internal/platform/specconst"
+	"github.com/dashu-ai-lab/dashu-metering/internal/application"
+	"github.com/dashu-ai-lab/dashu-metering/internal/platform/specconst"
 )
 
 // 额度组具名边界来自额度管理与恢复两份评审 OpenAPI，不新编编号或字段。

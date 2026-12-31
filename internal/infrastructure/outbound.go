@@ -13,7 +13,7 @@ import (
 	"net/url"
 	"time"
 
-	"dashu-metering/internal/platform/specconst"
+	"github.com/dashu-ai-lab/dashu-metering/internal/platform/specconst"
 )
 
 // 专用出站客户端的超时与响应上限；凭据与上游错误原文不进入结构化日志。

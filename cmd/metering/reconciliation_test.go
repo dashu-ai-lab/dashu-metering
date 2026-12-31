@@ -5,9 +5,9 @@ import (
 	"net/http"
 	"testing"
 
-	"dashu-metering/internal/application"
-	"dashu-metering/internal/domain"
-	"dashu-metering/internal/platform/specconst"
+	"github.com/dashu-ai-lab/dashu-metering/internal/application"
+	"github.com/dashu-ai-lab/dashu-metering/internal/domain"
+	"github.com/dashu-ai-lab/dashu-metering/internal/platform/specconst"
 )
 
 const reconcileBody = `{"reason":"供应端迟到回执核对"}`

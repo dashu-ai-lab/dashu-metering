@@ -5,9 +5,9 @@ import (
 	"net/url"
 	"time"
 
-	"dashu-metering/internal/application"
-	"dashu-metering/internal/platform/specconst"
-	"dashu-metering/internal/transport"
+	"github.com/dashu-ai-lab/dashu-metering/internal/application"
+	"github.com/dashu-ai-lab/dashu-metering/internal/platform/specconst"
+	"github.com/dashu-ai-lab/dashu-metering/internal/transport"
 )
 
 var usagePaged = map[string]bool{"listUsage": true, "listEmployeeUsage": true}

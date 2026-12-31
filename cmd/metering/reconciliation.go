@@ -6,9 +6,9 @@ import (
 	"net/http"
 	"time"
 
-	"dashu-metering/internal/application"
-	"dashu-metering/internal/platform/specconst"
-	"dashu-metering/internal/transport"
+	"github.com/dashu-ai-lab/dashu-metering/internal/application"
+	"github.com/dashu-ai-lab/dashu-metering/internal/platform/specconst"
+	"github.com/dashu-ai-lab/dashu-metering/internal/transport"
 )
 
 // 依赖故障按持久下次查证时点退避，不由请求体自报查证时间。

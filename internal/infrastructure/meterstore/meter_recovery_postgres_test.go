@@ -5,9 +5,9 @@ import (
 	"database/sql"
 	"testing"
 
-	"dashu-metering/internal/application"
-	"dashu-metering/internal/domain"
-	"dashu-metering/internal/platform/specconst"
+	"github.com/dashu-ai-lab/dashu-metering/internal/application"
+	"github.com/dashu-ai-lab/dashu-metering/internal/domain"
+	"github.com/dashu-ai-lab/dashu-metering/internal/platform/specconst"
 )
 
 // 隔离库恢复扫描用例只证明持久事实自洽，不声称真实联验或门禁放行。

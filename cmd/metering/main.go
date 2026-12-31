@@ -14,11 +14,11 @@ import (
 	"syscall"
 	"time"
 
-	"dashu-metering/internal/infrastructure/dbconn"
-	"dashu-metering/internal/infrastructure/meterstore"
-	"dashu-metering/internal/infrastructure/tariffstore"
-	"dashu-metering/internal/platform/specconst"
-	"dashu-metering/internal/transport"
+	"github.com/dashu-ai-lab/dashu-metering/internal/infrastructure/dbconn"
+	"github.com/dashu-ai-lab/dashu-metering/internal/infrastructure/meterstore"
+	"github.com/dashu-ai-lab/dashu-metering/internal/infrastructure/tariffstore"
+	"github.com/dashu-ai-lab/dashu-metering/internal/platform/specconst"
+	"github.com/dashu-ai-lab/dashu-metering/internal/transport"
 )
 
 const shutdownWait = 5 * time.Second

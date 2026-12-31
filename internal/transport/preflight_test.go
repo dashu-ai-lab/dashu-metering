@@ -9,8 +9,8 @@ import (
 	"strings"
 	"testing"
 
-	"dashu-metering/internal/application"
-	"dashu-metering/internal/platform/specconst"
+	"github.com/dashu-ai-lab/dashu-metering/internal/application"
+	"github.com/dashu-ai-lab/dashu-metering/internal/platform/specconst"
 )
 
 type fakeBudgetProjection struct {

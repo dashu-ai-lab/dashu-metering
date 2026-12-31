@@ -5,8 +5,8 @@ import (
 	"database/sql"
 	"errors"
 
-	"dashu-metering/internal/application"
-	"dashu-metering/internal/platform/specconst"
+	"github.com/dashu-ai-lab/dashu-metering/internal/application"
+	"github.com/dashu-ai-lab/dashu-metering/internal/platform/specconst"
 )
 
 var errUsageProjectionDown = specconst.Fail(specconst.CodeDependency, "用量投影不可用", nil)

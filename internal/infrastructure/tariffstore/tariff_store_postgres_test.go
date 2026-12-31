@@ -7,10 +7,10 @@ import (
 	"os"
 	"testing"
 
+	"github.com/dashu-ai-lab/dashu-metering/internal/infrastructure/dbconn"
+
 	"github.com/jackc/pgx/v5/pgconn"
 	_ "github.com/jackc/pgx/v5/stdlib"
-
-	"dashu-metering/internal/infrastructure/dbconn"
 )
 
 // 隔离费率库夹具只加载同一份 database/task_tariff/schema.sql，不改 DDL 正文。

@@ -4,7 +4,7 @@ import (
 	"net/http"
 	"strings"
 
-	"dashu-metering/internal/platform/specconst"
+	"github.com/dashu-ai-lab/dashu-metering/internal/platform/specconst"
 )
 
 // 候选隔离路径上限；名称只作登记域标识，不是已签发受众或动作值。

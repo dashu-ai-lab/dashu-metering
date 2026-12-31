@@ -17,7 +17,7 @@ import (
 	"testing"
 	"time"
 
-	"dashu-metering/internal/platform/specconst"
+	"github.com/dashu-ai-lab/dashu-metering/internal/platform/specconst"
 )
 
 func testPeer(t *testing.T) tls.Certificate {

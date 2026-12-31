@@ -6,8 +6,8 @@ import (
 	"encoding/json"
 	"errors"
 
-	"dashu-metering/internal/application"
-	"dashu-metering/internal/domain"
+	"github.com/dashu-ai-lab/dashu-metering/internal/application"
+	"github.com/dashu-ai-lab/dashu-metering/internal/domain"
 )
 
 // 结算、释放与永久围栏全部在 meter 单库本地事务内闭合；事务外不发起网络或费率库调用。

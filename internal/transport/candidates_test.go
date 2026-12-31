@@ -5,7 +5,7 @@ import (
 	"net/http/httptest"
 	"testing"
 
-	"dashu-metering/internal/platform/specconst"
+	"github.com/dashu-ai-lab/dashu-metering/internal/platform/specconst"
 )
 
 const candidateProbe = specconst.PrefixInternalV1 + "/handoff-probe"

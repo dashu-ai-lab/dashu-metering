@@ -5,8 +5,8 @@ import (
 	"encoding/json"
 	"math/big"
 
-	"dashu-metering/internal/domain"
-	"dashu-metering/internal/platform/specconst"
+	"github.com/dashu-ai-lab/dashu-metering/internal/domain"
+	"github.com/dashu-ai-lab/dashu-metering/internal/platform/specconst"
 )
 
 // 测量分项状态与结果状态登记取值；成本侧不输出 M-07 未会签的 PARTIAL。

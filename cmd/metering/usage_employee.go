@@ -5,9 +5,9 @@ import (
 	"net/url"
 	"time"
 
-	"dashu-metering/internal/application"
-	"dashu-metering/internal/platform/specconst"
-	"dashu-metering/internal/transport"
+	"github.com/dashu-ai-lab/dashu-metering/internal/application"
+	"github.com/dashu-ai-lab/dashu-metering/internal/platform/specconst"
+	"github.com/dashu-ai-lab/dashu-metering/internal/transport"
 )
 
 // employeeUsageService 把员工报表限定在独立游标签名域；缺可信目录按 503003 失败关闭。

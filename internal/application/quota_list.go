@@ -6,7 +6,7 @@ import (
 	"strings"
 	"time"
 
-	"dashu-metering/internal/platform/specconst"
+	"github.com/dashu-ai-lab/dashu-metering/internal/platform/specconst"
 )
 
 // 列表分页边界来自额度管理评审稿；游标绑定身份、筛选、权限修订与首读水位。

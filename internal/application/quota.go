@@ -5,8 +5,8 @@ import (
 	"regexp"
 	"time"
 
-	"dashu-metering/internal/domain"
-	"dashu-metering/internal/platform/specconst"
+	"github.com/dashu-ai-lab/dashu-metering/internal/domain"
+	"github.com/dashu-ai-lab/dashu-metering/internal/platform/specconst"
 )
 
 // 余额投影的具名边界；账户不可见与投影不自洽分别按已登记码失败关闭。

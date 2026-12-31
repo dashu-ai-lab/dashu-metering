@@ -13,7 +13,7 @@ import (
 	"sync/atomic"
 	"testing"
 
-	"dashu-metering/internal/metering"
+	"github.com/dashu-ai-lab/dashu-metering/internal/metering"
 )
 
 type testUsageDecision func(context.Context, metering.UsageDecisionRequest) (metering.UsageDecision, error)

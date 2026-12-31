@@ -5,7 +5,7 @@ import (
 	"context"
 	"errors"
 
-	"dashu-metering/internal/platform/specconst"
+	"github.com/dashu-ai-lab/dashu-metering/internal/platform/specconst"
 )
 
 // Scope 是受信服务上下文给出的租户与环境，绝不接受请求体自报身份。

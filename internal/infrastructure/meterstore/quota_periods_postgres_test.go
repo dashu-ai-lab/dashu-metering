@@ -4,7 +4,7 @@ import (
 	"context"
 	"testing"
 
-	"dashu-metering/internal/application"
+	"github.com/dashu-ai-lab/dashu-metering/internal/application"
 )
 
 // 周期重叠只在隔离库核对目标列与 UTC 左闭右开语义，不作门禁放行证据。

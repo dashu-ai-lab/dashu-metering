@@ -12,7 +12,7 @@ import (
 	"net/url"
 	"time"
 
-	"dashu-metering/internal/metering"
+	"github.com/dashu-ai-lab/dashu-metering/internal/metering"
 )
 
 const (

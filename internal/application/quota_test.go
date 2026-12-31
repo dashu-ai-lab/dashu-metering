@@ -4,7 +4,7 @@ import (
 	"context"
 	"testing"
 
-	"dashu-metering/internal/platform/specconst"
+	"github.com/dashu-ai-lab/dashu-metering/internal/platform/specconst"
 )
 
 // 余额读取正／反例只验证应用窄端口与领域不变量，不伪造权威数据源。

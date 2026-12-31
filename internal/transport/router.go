@@ -5,7 +5,7 @@ import (
 	"sort"
 	"strings"
 
-	"dashu-metering/internal/platform/specconst"
+	"github.com/dashu-ai-lab/dashu-metering/internal/platform/specconst"
 )
 
 // Operation 是 18 项私有目录的静态登记项；allowed_callers 与受众值由启动配置签发，

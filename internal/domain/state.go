@@ -5,7 +5,7 @@ import (
 	"math/big"
 	"strings"
 
-	"dashu-metering/internal/platform/specconst"
+	"github.com/dashu-ai-lab/dashu-metering/internal/platform/specconst"
 )
 
 // 额度轴与发送轴是两条独立状态轴：一次物理调用各自只有一个当前值。

@@ -8,7 +8,7 @@ import (
 	"regexp"
 	"strconv"
 
-	"dashu-metering/internal/platform/specconst"
+	"github.com/dashu-ai-lab/dashu-metering/internal/platform/specconst"
 )
 
 // 证据等级、步骤状态与链路步骤的登记取值；隔离端到端不等于正式环境验收。

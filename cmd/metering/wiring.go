@@ -6,9 +6,9 @@ import (
 	"sort"
 	"strings"
 
-	"dashu-metering/internal/application"
-	"dashu-metering/internal/platform/specconst"
-	"dashu-metering/internal/transport"
+	"github.com/dashu-ai-lab/dashu-metering/internal/application"
+	"github.com/dashu-ai-lab/dashu-metering/internal/platform/specconst"
+	"github.com/dashu-ai-lab/dashu-metering/internal/transport"
 )
 
 // errUnassembled 表示仍有能力组未落地：宿主拒绝以半装配或 Mock 处理器启动。

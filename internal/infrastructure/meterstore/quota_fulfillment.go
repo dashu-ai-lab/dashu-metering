@@ -7,11 +7,11 @@ import (
 	"errors"
 	"strings"
 
-	"github.com/jackc/pgx/v5/pgconn"
+	"github.com/dashu-ai-lab/dashu-metering/internal/application"
+	"github.com/dashu-ai-lab/dashu-metering/internal/domain"
+	"github.com/dashu-ai-lab/dashu-metering/internal/platform/specconst"
 
-	"dashu-metering/internal/application"
-	"dashu-metering/internal/domain"
-	"dashu-metering/internal/platform/specconst"
+	"github.com/jackc/pgx/v5/pgconn"
 )
 
 var errQuotaStoreDown = specconst.Fail(specconst.CodeDatabase, "调额命令仓储不可用", nil)

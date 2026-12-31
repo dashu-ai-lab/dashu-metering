@@ -10,7 +10,7 @@ import (
 	"net/http"
 	"regexp"
 
-	"dashu-metering/internal/metering"
+	"github.com/dashu-ai-lab/dashu-metering/internal/metering"
 )
 
 const usageVerificationPath = "/internal/v1/identity/usage-report-credential-verifications"

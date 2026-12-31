@@ -7,7 +7,7 @@ import (
 	"strings"
 	"testing"
 
-	"dashu-metering/internal/platform/specconst"
+	"github.com/dashu-ai-lab/dashu-metering/internal/platform/specconst"
 )
 
 func TestBeginRequestIDAndTrace(t *testing.T) {

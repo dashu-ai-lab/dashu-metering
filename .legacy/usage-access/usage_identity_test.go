@@ -11,7 +11,7 @@ import (
 	"net/http/httptest"
 	"testing"
 
-	"dashu-metering/internal/metering"
+	"github.com/dashu-ai-lab/dashu-metering/internal/metering"
 )
 
 func TestUsageReportIdentityHTTPS(t *testing.T) {

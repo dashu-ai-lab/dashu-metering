@@ -14,7 +14,7 @@ import (
 	"strings"
 	"time"
 
-	"dashu-metering/internal/platform/specconst"
+	"github.com/dashu-ai-lab/dashu-metering/internal/platform/specconst"
 )
 
 // 组件模式开关须为精确登记值；入口基址由隔离夹具注入，不解析或输出凭据取值。

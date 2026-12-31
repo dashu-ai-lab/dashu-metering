@@ -4,7 +4,7 @@ import (
 	"context"
 	"testing"
 
-	"dashu-metering/internal/platform/specconst"
+	"github.com/dashu-ai-lab/dashu-metering/internal/platform/specconst"
 )
 
 // 两轴回执与三类未应用原因的边界只作领域组合断言，不猜测业务状态。

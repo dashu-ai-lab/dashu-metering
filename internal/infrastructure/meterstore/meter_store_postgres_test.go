@@ -9,11 +9,11 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/jackc/pgx/v5/pgconn"
+	"github.com/dashu-ai-lab/dashu-metering/internal/application"
+	"github.com/dashu-ai-lab/dashu-metering/internal/infrastructure/dbconn"
+	"github.com/dashu-ai-lab/dashu-metering/internal/platform/specconst"
 
-	"dashu-metering/internal/application"
-	"dashu-metering/internal/infrastructure/dbconn"
-	"dashu-metering/internal/platform/specconst"
+	"github.com/jackc/pgx/v5/pgconn"
 )
 
 // 隔离 PostgreSQL 正／反例只作结构与运行时 SQL 自洽证据，不作门禁放行证据。

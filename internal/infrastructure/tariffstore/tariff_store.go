@@ -8,8 +8,8 @@ import (
 	"io"
 	"strings"
 
-	"dashu-metering/internal/infrastructure/dbconn"
-	"dashu-metering/internal/platform/specconst"
+	"github.com/dashu-ai-lab/dashu-metering/internal/infrastructure/dbconn"
+	"github.com/dashu-ai-lab/dashu-metering/internal/platform/specconst"
 )
 
 // 目标列长度、摘要与定点精度的具名边界，避免业务代码散落魔幻数值。

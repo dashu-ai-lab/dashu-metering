@@ -8,8 +8,8 @@ import (
 	"errors"
 	"strings"
 
-	"dashu-metering/internal/domain"
-	"dashu-metering/internal/platform/specconst"
+	"github.com/dashu-ai-lab/dashu-metering/internal/domain"
+	"github.com/dashu-ai-lab/dashu-metering/internal/platform/specconst"
 )
 
 // 持久命令的回执状态；临时依赖错误不登记为永久结果。

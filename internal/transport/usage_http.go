@@ -6,8 +6,8 @@ import (
 	"net/url"
 	"strings"
 
-	"dashu-metering/internal/application"
-	"dashu-metering/internal/platform/specconst"
+	"github.com/dashu-ai-lab/dashu-metering/internal/application"
+	"github.com/dashu-ai-lab/dashu-metering/internal/platform/specconst"
 )
 
 // 四项用量读取均为 meteringRead 受众；分页与不分页接口的参数集合互不相通。

@@ -6,9 +6,9 @@ import (
 	"errors"
 	"testing"
 
-	"dashu-metering/internal/application"
-	"dashu-metering/internal/domain"
-	"dashu-metering/internal/platform/specconst"
+	"github.com/dashu-ai-lab/dashu-metering/internal/application"
+	"github.com/dashu-ai-lab/dashu-metering/internal/domain"
+	"github.com/dashu-ai-lab/dashu-metering/internal/platform/specconst"
 )
 
 // 隔离库终态正／反例只作运行时 SQL 自洽证据，不作门禁放行或真实联验证据。

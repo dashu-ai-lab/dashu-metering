@@ -6,8 +6,8 @@ import (
 	"net/http/httptest"
 	"testing"
 
-	"dashu-metering/internal/platform/specconst"
-	"dashu-metering/internal/transport"
+	"github.com/dashu-ai-lab/dashu-metering/internal/platform/specconst"
+	"github.com/dashu-ai-lab/dashu-metering/internal/transport"
 )
 
 func TestCandidateBranchesFollowConfig(t *testing.T) {

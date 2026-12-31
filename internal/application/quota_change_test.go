@@ -5,7 +5,7 @@ import (
 	"strings"
 	"testing"
 
-	"dashu-metering/internal/platform/specconst"
+	"github.com/dashu-ai-lab/dashu-metering/internal/platform/specconst"
 )
 
 // 调额申请夹具只作输入规范化与授权端口边界断言，不写账户或账本。

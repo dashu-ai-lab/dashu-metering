@@ -6,8 +6,8 @@ import (
 	"strings"
 	"testing"
 
-	"dashu-metering/internal/domain"
-	"dashu-metering/internal/platform/specconst"
+	"github.com/dashu-ai-lab/dashu-metering/internal/domain"
+	"github.com/dashu-ai-lab/dashu-metering/internal/platform/specconst"
 )
 
 func measurementRaw(t *testing.T, tokenState, tokens, costState, costs string) []byte {

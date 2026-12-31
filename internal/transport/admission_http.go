@@ -9,8 +9,8 @@ import (
 	"net/http"
 	"regexp"
 
-	"dashu-metering/internal/application"
-	"dashu-metering/internal/platform/specconst"
+	"github.com/dashu-ai-lab/dashu-metering/internal/application"
+	"github.com/dashu-ai-lab/dashu-metering/internal/platform/specconst"
 )
 
 // 准入契约的具名边界；数值来自合并准入与恢复评审稿，不新编编号或字段。

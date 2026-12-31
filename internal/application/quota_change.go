@@ -9,8 +9,8 @@ import (
 	"regexp"
 	"time"
 
-	"dashu-metering/internal/domain"
-	"dashu-metering/internal/platform/specconst"
+	"github.com/dashu-ai-lab/dashu-metering/internal/domain"
+	"github.com/dashu-ai-lab/dashu-metering/internal/platform/specconst"
 )
 
 // 调额申请的具名边界；周期按 UTC 左闭右开比较，不静默压缩时间窗。

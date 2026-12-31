@@ -3,8 +3,8 @@ package domain_test
 import (
 	"testing"
 
-	"dashu-metering/internal/domain"
-	"dashu-metering/internal/platform/specconst"
+	"github.com/dashu-ai-lab/dashu-metering/internal/domain"
+	"github.com/dashu-ai-lab/dashu-metering/internal/platform/specconst"
 )
 
 func TestValidStatePair(t *testing.T) {

@@ -5,8 +5,8 @@ import (
 	"encoding/json"
 	"math/big"
 
-	"dashu-metering/internal/application"
-	"dashu-metering/internal/domain"
+	"github.com/dashu-ai-lab/dashu-metering/internal/application"
+	"github.com/dashu-ai-lab/dashu-metering/internal/domain"
 )
 
 // 账本写入只走 append-only 入口；常量与 DDL 的 entry_kind、确定性、终态取值一致。

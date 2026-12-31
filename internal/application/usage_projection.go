@@ -4,8 +4,8 @@ import (
 	"context"
 	"math/big"
 
-	"dashu-metering/internal/domain"
-	"dashu-metering/internal/platform/specconst"
+	"github.com/dashu-ai-lab/dashu-metering/internal/domain"
+	"github.com/dashu-ai-lab/dashu-metering/internal/platform/specconst"
 )
 
 // 用量投影状态的登记取值；RECONCILING 只映射为 UNKNOWN。

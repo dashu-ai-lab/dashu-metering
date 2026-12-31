@@ -4,7 +4,7 @@ import (
 	"context"
 	"sort"
 
-	"dashu-metering/internal/platform/specconst"
+	"github.com/dashu-ai-lab/dashu-metering/internal/platform/specconst"
 )
 
 var (

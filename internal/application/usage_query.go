@@ -7,7 +7,7 @@ import (
 	"time"
 	"unicode/utf8"
 
-	"dashu-metering/internal/platform/specconst"
+	"github.com/dashu-ai-lab/dashu-metering/internal/platform/specconst"
 )
 
 // 用量查询具名边界；多字节文本按字符计数，不按字节截断或取样本差值。

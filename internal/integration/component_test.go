@@ -9,7 +9,7 @@ import (
 	"sync"
 	"testing"
 
-	"dashu-metering/internal/platform/specconst"
+	"github.com/dashu-ai-lab/dashu-metering/internal/platform/specconst"
 )
 
 // 组件夹具只模拟本域组件正式 HTTP 入口；断言由组件自身状态计算，不伪造业务结果。

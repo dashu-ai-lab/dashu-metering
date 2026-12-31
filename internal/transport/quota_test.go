@@ -11,8 +11,8 @@ import (
 	"strings"
 	"testing"
 
-	"dashu-metering/internal/application"
-	"dashu-metering/internal/platform/specconst"
+	"github.com/dashu-ai-lab/dashu-metering/internal/application"
+	"github.com/dashu-ai-lab/dashu-metering/internal/platform/specconst"
 )
 
 // 额度组夹具只作契约与信封断言；生产装配不含 Mock 服务或示例数据。

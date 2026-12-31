@@ -5,7 +5,7 @@ import (
 	"os"
 	"testing"
 
-	"dashu-metering/internal/application"
+	"github.com/dashu-ai-lab/dashu-metering/internal/application"
 )
 
 func TestTariffPreviewCurrentAndConflict(t *testing.T) {

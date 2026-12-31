@@ -5,9 +5,9 @@ import (
 	"net/http"
 	"net/url"
 
-	"dashu-metering/internal/application"
-	"dashu-metering/internal/platform/specconst"
-	"dashu-metering/internal/transport"
+	"github.com/dashu-ai-lab/dashu-metering/internal/application"
+	"github.com/dashu-ai-lab/dashu-metering/internal/platform/specconst"
+	"github.com/dashu-ai-lab/dashu-metering/internal/transport"
 )
 
 // quotaListService 把已校验查询交给用例；验权修订与可见汇总由用例前后复核。

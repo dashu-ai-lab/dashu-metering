@@ -5,7 +5,7 @@ import (
 	"strings"
 	"time"
 
-	"dashu-metering/internal/platform/specconst"
+	"github.com/dashu-ai-lab/dashu-metering/internal/platform/specconst"
 )
 
 // validateAdmissionFields 逐操作核对字段集合、标识形态与定点／整数边界。

@@ -5,8 +5,8 @@ import (
 	"net/http"
 	"testing"
 
-	"dashu-metering/internal/application"
-	"dashu-metering/internal/platform/specconst"
+	"github.com/dashu-ai-lab/dashu-metering/internal/application"
+	"github.com/dashu-ai-lab/dashu-metering/internal/platform/specconst"
 )
 
 // 结算与释放的报文沿用 6 份评审 OpenAPI 的逐字段契约，不在组合根另造别名。

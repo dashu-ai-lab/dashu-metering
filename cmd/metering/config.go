@@ -12,9 +12,9 @@ import (
 	"strings"
 	"syscall"
 
-	"dashu-metering/internal/infrastructure/dbconn"
-	"dashu-metering/internal/platform/specconst"
-	"dashu-metering/internal/transport"
+	"github.com/dashu-ai-lab/dashu-metering/internal/infrastructure/dbconn"
+	"github.com/dashu-ai-lab/dashu-metering/internal/platform/specconst"
+	"github.com/dashu-ai-lab/dashu-metering/internal/transport"
 )
 
 // Config 是启动时必须完整给出的部署绑定；缺项即拒绝启动，无演示凭据或默认隔离环境回退。

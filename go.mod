@@ -1,4 +1,4 @@
-module dashu-metering
+module github.com/dashu-ai-lab/dashu-metering
 
 go 1.24.0
 

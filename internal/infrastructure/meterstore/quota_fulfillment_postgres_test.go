@@ -5,9 +5,9 @@ import (
 	"strings"
 	"testing"
 
-	"dashu-metering/internal/application"
-	"dashu-metering/internal/domain"
-	"dashu-metering/internal/platform/specconst"
+	"github.com/dashu-ai-lab/dashu-metering/internal/application"
+	"github.com/dashu-ai-lab/dashu-metering/internal/domain"
+	"github.com/dashu-ai-lab/dashu-metering/internal/platform/specconst"
 )
 
 // 隔离库办理正／反例只作本地事务与命令表自洽证据，不作门禁放行证据。

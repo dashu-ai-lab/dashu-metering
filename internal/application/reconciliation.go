@@ -4,8 +4,8 @@ import (
 	"context"
 	"encoding/json"
 
-	"dashu-metering/internal/domain"
-	"dashu-metering/internal/platform/specconst"
+	"github.com/dashu-ai-lab/dashu-metering/internal/domain"
+	"github.com/dashu-ai-lab/dashu-metering/internal/platform/specconst"
 )
 
 // 对账成功只允许两条状态轴的既有取值；未知一律以 RECONCILING 保留全额占额。

@@ -6,10 +6,10 @@ import (
 	"database/sql"
 	"path/filepath"
 
+	"github.com/dashu-ai-lab/dashu-metering/internal/platform/specconst"
+
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/stdlib"
-
-	"dashu-metering/internal/platform/specconst"
 )
 
 // 两库各自独立连接与最小角色；不共享写账号、不建跨库事务。

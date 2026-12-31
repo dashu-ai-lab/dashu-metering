@@ -6,9 +6,9 @@ import (
 	"net/http"
 	"net/url"
 
-	"dashu-metering/internal/application"
-	"dashu-metering/internal/platform/specconst"
-	"dashu-metering/internal/transport"
+	"github.com/dashu-ai-lab/dashu-metering/internal/application"
+	"github.com/dashu-ai-lab/dashu-metering/internal/platform/specconst"
+	"github.com/dashu-ai-lab/dashu-metering/internal/transport"
 )
 
 // fulfillmentBody 只接受 input_digest，审批材料与自动办理候选字段不变相注入。

@@ -5,9 +5,9 @@ import (
 	"net/http"
 	"net/url"
 
-	"dashu-metering/internal/application"
-	"dashu-metering/internal/platform/specconst"
-	"dashu-metering/internal/transport"
+	"github.com/dashu-ai-lab/dashu-metering/internal/application"
+	"github.com/dashu-ai-lab/dashu-metering/internal/platform/specconst"
+	"github.com/dashu-ai-lab/dashu-metering/internal/transport"
 )
 
 // 申请受理的 201 与 Location 指向新审批对象，不代表计量账户或账本已写入。

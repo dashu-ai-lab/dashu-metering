@@ -5,9 +5,9 @@ import (
 	"database/sql"
 	"testing"
 
-	"dashu-metering/internal/application"
-	"dashu-metering/internal/domain"
-	"dashu-metering/internal/platform/specconst"
+	"github.com/dashu-ai-lab/dashu-metering/internal/application"
+	"github.com/dashu-ai-lab/dashu-metering/internal/domain"
+	"github.com/dashu-ai-lab/dashu-metering/internal/platform/specconst"
 )
 
 // 隔离库只验证 meter 单库只读投影的 SQL 自洽，不作门禁放行或真实联验证据。

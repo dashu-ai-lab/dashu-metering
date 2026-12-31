@@ -4,7 +4,7 @@ import (
 	"context"
 	"testing"
 
-	"dashu-metering/internal/application"
+	"github.com/dashu-ai-lab/dashu-metering/internal/application"
 )
 
 // 预检只读投影的隔离用例，只作结构与运行时 SQL 自洽证据，不作放行证据。

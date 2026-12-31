@@ -5,7 +5,7 @@ import (
 	"database/sql"
 	"time"
 
-	"dashu-metering/internal/application"
+	"github.com/dashu-ai-lab/dashu-metering/internal/application"
 )
 
 // 费率库权威时点的文本格式；读取时点与窗口端点同源，不采用客户端时钟。

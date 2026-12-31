@@ -6,8 +6,8 @@ import (
 	"net/http"
 	"strings"
 
-	"dashu-metering/internal/application"
-	"dashu-metering/internal/platform/specconst"
+	"github.com/dashu-ai-lab/dashu-metering/internal/application"
+	"github.com/dashu-ai-lab/dashu-metering/internal/platform/specconst"
 )
 
 // 三步验权使用的具名错误，适配器不得把权威不可用映射成业务拒绝。

@@ -11,8 +11,8 @@ import (
 	"strings"
 	"time"
 
-	"dashu-metering/internal/application"
-	"dashu-metering/internal/platform/specconst"
+	"github.com/dashu-ai-lab/dashu-metering/internal/application"
+	"github.com/dashu-ai-lab/dashu-metering/internal/platform/specconst"
 )
 
 // 预检契约上限与标识形态来自 openapi.task-budget-v1-review.yaml 与费率评审稿。

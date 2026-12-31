@@ -4,7 +4,7 @@ import (
 	"context"
 	"database/sql"
 
-	"dashu-metering/internal/infrastructure/dbconn"
+	"github.com/dashu-ai-lab/dashu-metering/internal/infrastructure/dbconn"
 )
 
 // 计量库最小读角色口径按目标 7 张表、账本触发器与账户／账本 RLS 判定；

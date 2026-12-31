@@ -6,8 +6,8 @@ import (
 	"errors"
 	"strings"
 
-	"dashu-metering/internal/domain"
-	"dashu-metering/internal/platform/specconst"
+	"github.com/dashu-ai-lab/dashu-metering/internal/domain"
+	"github.com/dashu-ai-lab/dashu-metering/internal/platform/specconst"
 )
 
 // 终态稳定回执的两条状态轴取值；完整 15 字段 Reservation 由 readReservation 提供。

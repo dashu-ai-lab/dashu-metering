@@ -4,8 +4,8 @@ import (
 	"context"
 	"database/sql"
 
-	"dashu-metering/internal/application"
-	"dashu-metering/internal/platform/specconst"
+	"github.com/dashu-ai-lab/dashu-metering/internal/application"
+	"github.com/dashu-ai-lab/dashu-metering/internal/platform/specconst"
 )
 
 // 恢复扫描与退避只读写 meter 单库；外部证据验真始终在事务外完成。

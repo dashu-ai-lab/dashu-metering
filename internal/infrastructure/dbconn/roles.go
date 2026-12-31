@@ -4,7 +4,7 @@ import (
 	"context"
 	"database/sql"
 
-	"dashu-metering/internal/platform/specconst"
+	"github.com/dashu-ai-lab/dashu-metering/internal/platform/specconst"
 )
 
 // ErrRoleNotMinimal 是两库共用的最小角色门禁错误，带已登记码与安全描述。

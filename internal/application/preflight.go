@@ -3,7 +3,7 @@ package application
 import (
 	"context"
 
-	"dashu-metering/internal/platform/specconst"
+	"github.com/dashu-ai-lab/dashu-metering/internal/platform/specconst"
 )
 
 // 预算预检三态只表达覆盖、一致性与可用性，不等于数据库故障或准入许可。

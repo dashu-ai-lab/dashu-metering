@@ -14,7 +14,7 @@ import (
 	"testing"
 	"time"
 
-	"dashu-metering/internal/transport"
+	"github.com/dashu-ai-lab/dashu-metering/internal/transport"
 )
 
 // writeTLSFixtures 把夹具写在工作区内的临时目录，避免沙箱对系统临时目录的写入拦截。

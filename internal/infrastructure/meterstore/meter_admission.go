@@ -7,11 +7,11 @@ import (
 	"errors"
 	"math/big"
 
-	"github.com/jackc/pgx/v5/pgconn"
+	"github.com/dashu-ai-lab/dashu-metering/internal/application"
+	"github.com/dashu-ai-lab/dashu-metering/internal/domain"
+	"github.com/dashu-ai-lab/dashu-metering/internal/platform/specconst"
 
-	"dashu-metering/internal/application"
-	"dashu-metering/internal/domain"
-	"dashu-metering/internal/platform/specconst"
+	"github.com/jackc/pgx/v5/pgconn"
 )
 
 // 目标结构里账户命中、余额核对与账本写入均只在 meter 单库本地事务内完成。

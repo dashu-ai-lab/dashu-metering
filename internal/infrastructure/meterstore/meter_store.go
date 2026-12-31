@@ -8,10 +8,10 @@ import (
 	"errors"
 	"strings"
 
-	"github.com/jackc/pgx/v5/pgconn"
+	"github.com/dashu-ai-lab/dashu-metering/internal/application"
+	"github.com/dashu-ai-lab/dashu-metering/internal/platform/specconst"
 
-	"dashu-metering/internal/application"
-	"dashu-metering/internal/platform/specconst"
+	"github.com/jackc/pgx/v5/pgconn"
 )
 
 // 目标结构的账务行；字段名与 database/meter/schema.sql 逐列对应，不保留旧列口径。

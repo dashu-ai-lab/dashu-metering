@@ -9,7 +9,7 @@ import (
 	"regexp"
 	"strings"
 
-	"dashu-metering/internal/platform/specconst"
+	"github.com/dashu-ai-lab/dashu-metering/internal/platform/specconst"
 )
 
 // Envelope 是正式协议规定的三字段响应信封；失败时 data 必须为 null。

@@ -5,8 +5,8 @@ import (
 	"database/sql"
 	"time"
 
-	"dashu-metering/internal/application"
-	"dashu-metering/internal/platform/specconst"
+	"github.com/dashu-ai-lab/dashu-metering/internal/application"
+	"github.com/dashu-ai-lab/dashu-metering/internal/platform/specconst"
 )
 
 var errQuotaPeriodDown = specconst.Fail(specconst.CodeDependency, "账户周期只读投影不可用", nil)

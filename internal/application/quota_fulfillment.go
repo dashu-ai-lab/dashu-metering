@@ -5,8 +5,8 @@ import (
 	"encoding/json"
 	"strings"
 
-	"dashu-metering/internal/domain"
-	"dashu-metering/internal/platform/specconst"
+	"github.com/dashu-ai-lab/dashu-metering/internal/domain"
+	"github.com/dashu-ai-lab/dashu-metering/internal/platform/specconst"
 )
 
 // 两轴回执只允许五种组合；NOT_APPLIED 的三类原因按 MQ-05 登记，不新增枚举。

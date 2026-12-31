@@ -7,11 +7,11 @@ import (
 	"strings"
 	"testing"
 
-	"dashu-metering/internal/application"
-	"dashu-metering/internal/infrastructure/dbconn"
-	"dashu-metering/internal/infrastructure/meterstore"
-	"dashu-metering/internal/platform/specconst"
-	"dashu-metering/internal/transport"
+	"github.com/dashu-ai-lab/dashu-metering/internal/application"
+	"github.com/dashu-ai-lab/dashu-metering/internal/infrastructure/dbconn"
+	"github.com/dashu-ai-lab/dashu-metering/internal/infrastructure/meterstore"
+	"github.com/dashu-ai-lab/dashu-metering/internal/platform/specconst"
+	"github.com/dashu-ai-lab/dashu-metering/internal/transport"
 )
 
 const cmdQuotaChangeDoc = `{"scope":{"project_ref":"project_001","environment_ref":"test"},` +
